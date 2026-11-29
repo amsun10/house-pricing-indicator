@@ -380,10 +380,30 @@
             直连 NJhouse 项目主页 (prjId=4600200) · 记录每日累计成交、认购与未售余量变化，追踪真实净去化与退房回流
           </p>
         </div>
-        <div class="flex items-center gap-2 text-xs self-start sm:self-auto">
-          <span class="text-slate-500">最后同步:</span>
-          <span id="wanliuUpdatedAt" class="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">--</span>
-          <a href="https://www.njhouse.com.cn/project/info/4600200/homePage.html" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-semibold underline ml-1">官网原页</a>
+        <div class="flex flex-col items-start sm:items-end gap-1.5 text-xs self-start sm:self-auto">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-slate-500">数据快照:</span>
+            <span id="wanliuUpdatedAt" class="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">--</span>
+            <a href="https://www.njhouse.com.cn/project/info/4600200/homePage.html" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-semibold underline ml-1">官网原页</a>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-slate-500">最近巡检:</span>
+            <span id="wanliuLastActionCheck" class="font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">查询 GitHub Actions 中...</span>
+            <button id="toggleActionsHistoryBtn" type="button" class="text-indigo-600 hover:text-indigo-800 font-medium underline cursor-pointer">
+              最近5次记录
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 可折叠：GitHub Actions 最近 5 次真实巡检记录（即使数据无变化跳过提交也会显示） -->
+      <div id="wanliuActionsHistoryPanel" class="hidden bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-700">🛰️ GitHub Actions 最近 5 次巡检执行心跳（实时读取官方 API，含无变化跳过的运行）</span>
+          <a href="https://github.com/amsun10/house-pricing-indicator/actions/workflows/wanliu_daily.yml" target="_blank" class="text-indigo-600 hover:underline font-medium">打开 Actions 后台 ↗</a>
+        </div>
+        <div id="wanliuActionsHistoryList" class="divide-y divide-slate-200/80 bg-white rounded-lg border border-slate-200 px-3">
+          <div class="py-2 text-slate-400">加载中...</div>
         </div>
       </div>
 
@@ -1331,6 +1351,15 @@
         }
       });
 
+      // 折叠/展开 GitHub Actions 最近 5 次巡检记录
+      const toggleBtn = document.getElementById('toggleActionsHistoryBtn');
+      const historyPanel = document.getElementById('wanliuActionsHistoryPanel');
+      if (toggleBtn && historyPanel) {
+        toggleBtn.addEventListener('click', () => {
+          historyPanel.classList.toggle('hidden');
+        });
+      }
+
       // 窗口拉伸重绘
       window.addEventListener('resize', () => {
         if (officialChart) officialChart.resize();
@@ -1723,6 +1752,83 @@
       return `${str} (北京时间 UTC+8)`;
     }
 
+    function formatUtcIsoToCn(isoStr) {
+      if (!isoStr) return '--';
+      try {
+        const d = new Date(isoStr);
+        const fmt = new Intl.DateTimeFormat('zh-CN', {
+          timeZone: 'Asia/Shanghai',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        return fmt.format(d).replace(/\//g, '-');
+      } catch (e) {
+        return isoStr;
+      }
+    }
+
+    async function loadWanliuActionsStatus() {
+      const badgeEl = document.getElementById('wanliuLastActionCheck');
+      const listEl = document.getElementById('wanliuActionsHistoryList');
+      if (!badgeEl) return;
+
+      try {
+        const resp = await fetch('https://api.github.com/repos/amsun10/house-pricing-indicator/actions/workflows/wanliu_daily.yml/runs?per_page=5&t=' + Date.now());
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const runs = data.workflow_runs || [];
+        if (runs.length === 0) {
+          badgeEl.innerText = '暂无运行记录';
+          return;
+        }
+
+        const latest = runs[0];
+        const cnTime = formatUtcIsoToCn(latest.created_at);
+        const eventLabel = latest.event === 'schedule' ? '定时' : (latest.event === 'workflow_dispatch' ? '手动' : latest.event);
+        let statusIcon = '⏳ 运行中';
+        if (latest.status === 'completed') {
+          statusIcon = latest.conclusion === 'success' ? '✅ 成功' : `❌ ${latest.conclusion}`;
+        }
+
+        badgeEl.className = latest.conclusion === 'success' || latest.status !== 'completed'
+          ? 'font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded'
+          : 'font-medium text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded';
+        badgeEl.innerText = `${cnTime} (北京时间) · ${eventLabel} · ${statusIcon}`;
+
+        if (listEl) {
+          listEl.innerHTML = runs.map(r => {
+            const t = formatUtcIsoToCn(r.created_at);
+            const ev = r.event === 'schedule' ? '定时巡检' : (r.event === 'workflow_dispatch' ? '手动触发' : r.event);
+            let st = '<span class="text-amber-600 font-semibold">⏳ 执行中</span>';
+            if (r.status === 'completed') {
+              st = r.conclusion === 'success'
+                ? '<span class="text-emerald-600 font-semibold">✅ 成功</span>'
+                : `<span class="text-rose-600 font-semibold">❌ ${r.conclusion}</span>`;
+            }
+            return `
+              <div class="py-2 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-bold text-slate-700">#${r.run_number}</span>
+                  <span class="text-slate-700 font-mono">${t} (北京时间 UTC+8)</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">${ev}</span>
+                  ${st}
+                </div>
+                <a href="${r.html_url}" target="_blank" class="text-indigo-600 hover:underline text-[11px] font-medium">查看执行日志 ↗</a>
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (e) {
+        badgeEl.className = 'font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded';
+        badgeEl.innerText = 'Actions API 限流或离线（可点击右侧去后台查看）';
+      }
+    }
+
     function renderWanliuMonitor() {
       if (!currentWanliuData || !currentWanliuData.daily_records || currentWanliuData.daily_records.length === 0) return;
 
@@ -1917,6 +2023,7 @@
 
       await loadWanliuDailyData();
       renderWanliuMonitor();
+      loadWanliuActionsStatus();
       renderOfficialTrendChart();
       renderOfficialReportsTable();
       renderCommunityTable();

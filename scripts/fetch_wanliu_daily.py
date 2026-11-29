@@ -155,6 +155,29 @@ def record_payload(rec):
     return {k: v for k, v in rec.items() if k != "updated_at"}
 
 
+def write_github_step_summary(timestamp_str, status_text, metrics, rate, buildings):
+    """若处于 GitHub Actions 环境，向 $GITHUB_STEP_SUMMARY 写入可视化巡检摘要"""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    lines = [
+        f"### 🏠 {PROJECT_NAME} 官方巡检报告",
+        f"- **执行时间 (北京时间)**: `{timestamp_str}`",
+        f"- **本次结果**: {status_text}",
+        f"- **整体去化**: 入网 **{metrics['total_suites']}** 套 | 累计成交 **{metrics['sold_suites']}** 套 | 累计认购 **{metrics['subscribed_suites']}** 套 | 剩余未售 **{metrics['unsold_suites']}** 套 | 综合去化率 **{rate:.1f}%**",
+        "",
+        "| 楼栋 | 开盘日期 | 总套数 | 累计成交 | 累计认购 | 剩余未售 | 今日认购/成交 |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for b in buildings:
+        lines.append(
+            f"| {b['name']} | {b['sale_date']} | {b['total_suites']} | {b['sold_suites']} | {b['subscribed_suites']} | {b['unsold_suites']} | {b['today_subscribed']} / {b['today_sold']} |"
+        )
+    lines.append("")
+    with open(summary_path, "a", encoding="utf-8") as sf:
+        sf.write("\n".join(lines))
+
+
 def main():
     print("=" * 60)
     print(f"【{PROJECT_NAME}】NJhouse 每日销售数据（含分楼栋）采集")
@@ -192,6 +215,13 @@ def main():
                 print(
                     f"  • 整体：入网 {metrics['total_suites']} 套 | 成交 {metrics['sold_suites']} | 认购 {metrics['subscribed_suites']} | 未售 {metrics['unsold_suites']} (去化 {rate:.1f}%)"
                 )
+                write_github_step_summary(
+                    timestamp_str,
+                    f"⏭️ 数据与 `{item.get('updated_at', '--')}` 一致，跳过提交（无需重复构建）",
+                    metrics,
+                    rate,
+                    buildings,
+                )
                 return
             records[idx] = record
             updated = True
@@ -211,6 +241,9 @@ def main():
 
     with open(DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+    status_label = "🔄 检测到同日销售变动，已覆盖更新今日快照" if updated else "🆕 新增今日销售快照"
+    write_github_step_summary(timestamp_str, status_label, metrics, rate, buildings)
 
     print(f"[Success] {today_str} 快照已保存至 {DATA_PATH} (共 {len(buildings)} 栋楼)")
     print(f"  • 整体：入网 {metrics['total_suites']} 套 | 成交 {metrics['sold_suites']} | 认购 {metrics['subscribed_suites']} | 未售 {metrics['unsold_suites']} (去化 {rate:.1f}%)")
