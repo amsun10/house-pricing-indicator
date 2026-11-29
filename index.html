@@ -498,7 +498,7 @@
                 <th class="py-2.5 px-3">综合去化率</th>
                 <th class="py-2.5 px-3">较前日净变动</th>
                 <th class="py-2.5 px-3">产生变动楼栋明细</th>
-                <th class="py-2.5 px-3 text-right">官网快照时间</th>
+                <th class="py-2.5 px-3 text-right">官网快照时间 (北京时间)</th>
               </tr>
             </thead>
             <tbody id="wanliuDailyTableBody" class="divide-y divide-slate-100 bg-white">
@@ -1717,6 +1717,12 @@
       wanliuChart.setOption(option, true);
     }
 
+    function formatCnTime(str) {
+      if (!str) return '--';
+      if (str.includes('北京时间') || str.includes('UTC+8')) return str;
+      return `${str} (北京时间 UTC+8)`;
+    }
+
     function renderWanliuMonitor() {
       if (!currentWanliuData || !currentWanliuData.daily_records || currentWanliuData.daily_records.length === 0) return;
 
@@ -1725,7 +1731,7 @@
       const prev = records.length > 1 ? records[records.length - 2] : null;
       const latestDiffs = prev ? computeBuildingDiffs(latest.buildings, prev.buildings) : [];
 
-      document.getElementById('wanliuUpdatedAt').innerText = currentWanliuData.updated_at || latest.updated_at || latest.date;
+      document.getElementById('wanliuUpdatedAt').innerText = formatCnTime(currentWanliuData.updated_at || latest.updated_at || latest.date);
       document.getElementById('wanliuTotalSuites').innerText = latest.total_suites.toLocaleString();
       document.getElementById('wanliuTotalArea').innerText = `入网总面积 ${latest.total_area.toLocaleString()} ㎡`;
 
@@ -1856,7 +1862,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap font-bold text-slate-800">${rRate}%</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${deltaBadge}</td>
               <td class="py-2.5 px-3">${buildingDiffHtml}</td>
-              <td class="py-2.5 px-3 text-right text-slate-400 whitespace-nowrap">${cur.updated_at}</td>
+              <td class="py-2.5 px-3 text-right text-slate-400 whitespace-nowrap">${formatCnTime(cur.updated_at)}</td>
             </tr>
           `);
         }
