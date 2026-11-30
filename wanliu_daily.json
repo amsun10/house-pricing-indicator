@@ -3,7 +3,7 @@
   "project_name": "嘉宏·万流宁邸 (万流江宁)",
   "official_url": "https://www.njhouse.com.cn/project/info/4600200/homePage.html",
   "source": "南京网上房地产 (www.njhouse.com.cn)",
-  "updated_at": "2026-11-30 17:40:35",
+  "updated_at": "2026-11-30 21:25:50",
   "daily_records": [
     {
       "date": "2026-11-25",
@@ -649,14 +649,14 @@
       "date": "2026-11-30",
       "total_suites": 269,
       "total_area": 43180.71,
-      "sold_suites": 64,
-      "sold_area": 10084.54,
+      "sold_suites": 66,
+      "sold_area": 10369.46,
       "subscribed_suites": 37,
-      "subscribed_area": 6323.68,
-      "unsold_suites": 168,
-      "unsold_area": 26772.49,
-      "today_subscribed": 2,
-      "today_sold": 0,
+      "subscribed_area": 6322.45,
+      "unsold_suites": 166,
+      "unsold_area": 26488.8,
+      "today_subscribed": 4,
+      "today_sold": 2,
       "buildings": [
         {
           "build_id": "220260036096",
@@ -664,14 +664,14 @@
           "sale_date": "2026-05-05",
           "total_suites": 64,
           "total_area": 9066.34,
-          "sold_suites": 46,
-          "sold_area": 6503.0,
-          "subscribed_suites": 16,
-          "subscribed_area": 2276.7,
+          "sold_suites": 48,
+          "sold_area": 6787.92,
+          "subscribed_suites": 14,
+          "subscribed_area": 1991.78,
           "unsold_suites": 2,
           "unsold_area": 0.0,
           "today_subscribed": 0,
-          "today_sold": 0,
+          "today_sold": 2,
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260036096"
         },
         {
@@ -698,11 +698,11 @@
           "total_area": 9036.58,
           "sold_suites": 0,
           "sold_area": 0.0,
-          "subscribed_suites": 2,
-          "subscribed_area": 285.39,
-          "unsold_suites": 62,
+          "subscribed_suites": 4,
+          "subscribed_area": 569.08,
+          "unsold_suites": 60,
           "unsold_area": 0.0,
-          "today_subscribed": 2,
+          "today_subscribed": 4,
           "today_sold": 0,
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038145"
         },
@@ -771,7 +771,7 @@
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038147"
         }
       ],
-      "updated_at": "2026-11-30 17:40:35"
+      "updated_at": "2026-11-30 21:25:50"
     }
   ],
   "sale_info_url": "https://www.njhouse.com.cn/project/info/4600200/saleInfo.html"
