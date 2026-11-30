@@ -153,8 +153,23 @@
         </div>
       </div>
 
-      <!-- 四代住宅特性 -->
+      <!-- 户型独立选择与双拼模式 -->
       <div>
+        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">户型独立选择</div>
+        <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl mb-1.5">
+          <button data-unit="east" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">选中东户 (原户)</button>
+          <button data-unit="west" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">选中西户 (镜像)</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 mb-2">
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+            <span class="text-xs">显示东户</span>
+            <input id="chkShowEast" type="checkbox" checked class="accent-indigo-500 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+            <span class="text-xs">显示西户</span>
+            <input id="chkShowWest" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+          </label>
+        </div>
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">四代住宅结构开关</div>
         <div class="space-y-1.5">
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
@@ -293,6 +308,9 @@
     const STATE = {
       style: 'warm',            // 'warm' | 'clay' | 'blueprint'
       heightMode: 'structural', // 'structural' (slab 0.15 + net 3.00 = 3.15) | 'clear' (wall 3.15)
+      showEast: true,
+      showWest: true,
+      activeUnit: 'east',       // 'east' | 'west'
       encloseBalcony: true,
       showUpperGhost: false,
       showCeiling: false,
@@ -306,6 +324,12 @@
       season: 'equinox'
     };
 
+    function isTwinMode() {
+      return STATE.showEast && STATE.showWest;
+    }
+    function mirrorWorldX(wx) {
+      return 2 * px(0) - wx;
+    }
     function getWallH() {
       return STATE.heightMode === 'structural' ? 3.00 : 3.15;
     }
@@ -346,7 +370,7 @@
     controls.dampingFactor = 0.07;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controls.minDistance = 2.0;
-    controls.maxDistance = 40;
+    controls.maxDistance = 65;
     controls.target.set(0.3, 1.0, 0.2);
 
     // 灯光系统
@@ -372,7 +396,7 @@
     scene.add(fillLight);
 
     // 地基网格与周围参考地平面
-    const groundGeo = new THREE.PlaneGeometry(80, 80);
+    const groundGeo = new THREE.PlaneGeometry(120, 120);
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
     groundMesh.rotation.x = -Math.PI / 2;
@@ -380,9 +404,10 @@
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    const gridHelper = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b);
-    gridHelper.position.y = -0.16;
+    const gridHelper = new THREE.GridHelper(64, 64, 0x334155, 0x1e293b);
+    gridHelper.position.set(px(0), -0.16, 0);
     scene.add(gridHelper);
+    scene.add(sunLight.target);
 
     // =========================================================================
     // 3. 材质库 (支持三种视觉风格动态重建)
@@ -449,6 +474,22 @@
           metalness: 0.15,
           side: THREE.DoubleSide
         }),
+        opaqueGlass: new THREE.MeshPhysicalMaterial({
+          color: isBP ? 0x1e3a8a : (isClay ? 0x64748b : 0x5c6775),
+          emissive: isBP ? 0x000000 : (isClay ? 0x0f172a : 0x141920),
+          roughness: 0.42,
+          metalness: 0.08,
+          clearcoat: isBP ? 0.0 : 0.35,
+          clearcoatRoughness: 0.28,
+          transparent: isBP,
+          opacity: isBP ? 0.65 : 1.0,
+          side: THREE.DoubleSide
+        }),
+        dividerFrame: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x60a5fa : (isClay ? 0x475569 : 0x181c22),
+          roughness: 0.28,
+          metalness: 0.68
+        }),
         frame: new THREE.MeshStandardMaterial({
           color: isBP ? 0x60a5fa : (isClay ? 0x94a3b8 : 0x334155),
           roughness: 0.35,
@@ -511,6 +552,11 @@
     let balconyGroup = new THREE.Group();
     let upperGhostGroup = new THREE.Group();
     let ceilingGroup = new THREE.Group();
+    let westUnitGroup = new THREE.Group();
+    let westFurnitureGroup = new THREE.Group();
+    let westUpperGhostGroup = new THREE.Group();
+    let westCeilingGroup = new THREE.Group();
+    let dividerGroup = new THREE.Group();
     let labelGroup = new THREE.Group();
     let dimGroup = new THREE.Group();
     let heightBarGroup = new THREE.Group();
@@ -758,15 +804,14 @@
     // =========================================================================
     // 6. 主体建筑建模 (精确 14700 x 14000 户型)
     // =========================================================================
-    function buildStructure(mats) {
+    function buildStructure(mats, unitTag = 'east') {
       const g = new THREE.Group();
       const H = getWallH();
       const SLAB = STATE.heightMode === 'structural' ? -0.15 : -0.12;
-      interactiveFloors = [];
 
       const regFloor = (mesh, roomId) => {
         if (mesh) {
-          mesh.userData.roomId = roomId;
+          mesh.userData = { roomId, unit: unitTag };
           interactiveFloors.push(mesh);
         }
       };
@@ -831,16 +876,18 @@
       regFloor(tDeckMesh, 'terrace');
       g.add(tDeckMesh);
 
-      // 露台加高玻璃护栏 (高 1.50m，符合四代空中露台安全尺度)
+      // 露台加高玻璃护栏 (高 1.50m，双拼模式下西侧 X=0 由 2.60m 不透明隐私玻璃隔断替代)
       const railH = 1.50;
       const curbH = 0.15;
-      // 西侧护栏 (X=0, Z=11.45..14.0)
-      addBox(g, 0.0, 11.45, 0.06, 14.0, 0.0, curbH, mats.wallExt);
-      addBox(g, 0.02, 11.45, 0.04, 14.0, curbH, railH, mats.glass, false, false);
-      addBox(g, 0.01, 11.45, 0.05, 14.0, railH, railH + 0.04, mats.frame);
-      [11.48, 12.70, 13.95].forEach(zPost => {
-        addBox(g, 0.005, zPost - 0.025, 0.055, zPost + 0.025, curbH, railH, mats.frame);
-      });
+      if (!isTwinMode()) {
+        // 西侧护栏 (X=0, Z=11.45..14.0)
+        addBox(g, 0.0, 11.45, 0.06, 14.0, 0.0, curbH, mats.wallExt);
+        addBox(g, 0.02, 11.45, 0.04, 14.0, curbH, railH, mats.glass, false, false);
+        addBox(g, 0.01, 11.45, 0.05, 14.0, railH, railH + 0.04, mats.frame);
+        [11.48, 12.70, 13.95].forEach(zPost => {
+          addBox(g, 0.005, zPost - 0.025, 0.055, zPost + 0.025, curbH, railH, mats.frame);
+        });
+      }
       // 南侧护栏 (Z=14.0, X=0..3.3-r)
       addBox(g, 0.0, 13.94, 3.3 - r, 14.0, 0.0, curbH, mats.wallExt);
       addBox(g, 0.0, 13.96, 3.3 - r, 13.98, curbH, railH, mats.glass, false, false);
@@ -1039,7 +1086,7 @@
 
       // 次卧2与主卧隔墙 (X=11.10, Z: 6.1..12.20): 过道处为主卧门，南端延伸至主卧外窗
       addWallZ(g, 11.10, INT, 6.10, 12.20, H, mats.wallInt, mats, [
-        { zStart: 6.25, zEnd: 7.15, sillH: 0.0, topH: 2.18, type: 'door' }
+        { zStart: 6.25, zEnd: 7.15, sillH: 0.0, topH: 2.18, type: 'door', openAngle: Math.PI * 0.45 }
       ]);
 
       // 次卧2南端：与全屋无露台房间一致的“下横固定+上窄平开+巨幕大玻璃”落地窗
@@ -1054,14 +1101,14 @@
     // =========================================================================
     // 7. 客厅南阳台动态区 (支持一键切换“开敞阳台”与“封窗并入客厅”)
     // =========================================================================
-    function buildBalcony(mats) {
+    function buildBalcony(mats, unitTag = 'east') {
       const g = new THREE.Group();
       const H = getWallH();
 
       // 阳台地面
       const bFloor = addBox(g, 3.3, 11.45, 8.1, 12.25, 0.0, 0.015, STATE.encloseBalcony ? mats.tileFloor : mats.wetTile, false, true);
       if (bFloor) {
-        bFloor.userData.roomId = 'living';
+        bFloor.userData = { roomId: 'living', unit: unitTag };
         interactiveFloors.push(bFloor);
       }
 
@@ -1231,13 +1278,13 @@
       addBox(g, 7.34, 0.20, 7.90, 0.85, 0.02, 0.82, mats.furnitureMain);
       addBox(g, 7.32, 0.20, 7.90, 0.85, 0.82, 0.86, mats.sillStone);
 
-      // 6) 主卧 (1.8x2.0m 大床, 床头靠东外墙, 衣柜靠北侧)
-      addBox(g, 12.50, 8.20, 14.50, 10.00, 0.02, 0.42, mats.fabricWarm);
-      addBox(g, 14.35, 8.15, 14.52, 10.05, 0.42, 1.05, mats.fabricAccent);
-      addBox(g, 12.60, 8.35, 13.60, 9.85, 0.42, 0.48, mats.furnitureMain); // 被褥
-      addBox(g, 14.05, 7.60, 14.50, 8.10, 0.02, 0.48, mats.furnitureWood); // 床头柜
-      addBox(g, 14.05, 10.10, 14.50, 10.60, 0.02, 0.48, mats.furnitureWood);
-      addBox(g, 11.20, 6.20, 13.20, 6.80, 0.02, 2.45, mats.furnitureMain); // 主卧大衣柜
+      // 6) 主卧 (1.8x2.0m 大床, 床头靠东外墙, 衣柜沿西墙南侧靠墙摆放、彻底避让主卧门与主卫门)
+      addBox(g, 12.56, 8.20, 14.52, 10.00, 0.02, 0.42, mats.fabricWarm);
+      addBox(g, 14.37, 8.15, 14.54, 10.05, 0.42, 1.05, mats.fabricAccent);
+      addBox(g, 12.66, 8.35, 13.66, 9.85, 0.42, 0.48, mats.furnitureMain); // 被褥
+      addBox(g, 14.07, 7.60, 14.52, 8.10, 0.02, 0.48, mats.furnitureWood); // 床头柜
+      addBox(g, 14.07, 10.10, 14.52, 10.60, 0.02, 0.48, mats.furnitureWood);
+      addBox(g, 11.18, 7.45, 11.78, 10.35, 0.02, 2.45, mats.furnitureMain); // 主卧大衣柜（避开 Z=6.25..7.15 主卧门）
 
       // 7) 次卧 1 (1.5x2.0m 床 + 衣柜)
       addBox(g, 0.25, 8.35, 2.25, 9.85, 0.02, 0.42, mats.fabricWarm);
@@ -1379,22 +1426,120 @@
       return g;
     }
 
+    function buildTerraceDivider(mats) {
+      const g = new THREE.Group();
+      const divH = 2.60;
+      const depthZ = 2.485; // Z: 11.45..13.935，紧贴南侧栏杆内侧收口，零共面穿模
+      const cornerR = 0.34;
+      const border = 0.055;
+      const xb = 0.04;
+      const yb = 0.04;
+      const xf = depthZ - border;
+      const yt = divH - border;
+      const innerR = Math.max(0.06, cornerR - border);
+
+      // 外框轮廓（深色金属大圆角包边）
+      const frameShape = new THREE.Shape();
+      frameShape.moveTo(0, 0.002);
+      frameShape.lineTo(depthZ, 0.002);
+      frameShape.lineTo(depthZ, divH - cornerR);
+      frameShape.quadraticCurveTo(depthZ, divH, depthZ - cornerR, divH);
+      frameShape.lineTo(0, divH);
+      frameShape.closePath();
+
+      const holePath = new THREE.Path();
+      holePath.moveTo(xb, yb);
+      holePath.lineTo(xb, yt);
+      holePath.lineTo(xf - innerR, yt);
+      holePath.quadraticCurveTo(xf, yt, xf, yt - innerR);
+      holePath.lineTo(xf, yb);
+      holePath.closePath();
+      frameShape.holes.push(holePath);
+
+      const frameDepth = 0.072;
+      const frameGeo = new THREE.ExtrudeGeometry(frameShape, {
+        depth: frameDepth,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 2,
+        curveSegments: 16
+      });
+      frameGeo.translate(0, 0, -frameDepth / 2);
+      frameGeo.rotateY(-Math.PI / 2);
+      const frameMesh = new THREE.Mesh(frameGeo, mats.dividerFrame);
+      frameMesh.position.set(px(0), 0, pz(11.45));
+      frameMesh.castShadow = true;
+      frameMesh.receiveShadow = true;
+      g.add(frameMesh);
+
+      // 内嵌整片深色磨砂不透明隐私玻璃（带顶部外端大圆角）
+      const glassShape = new THREE.Shape();
+      glassShape.moveTo(xb - 0.003, yb - 0.003);
+      glassShape.lineTo(xf + 0.003, yb - 0.003);
+      glassShape.lineTo(xf + 0.003, yt - innerR);
+      glassShape.quadraticCurveTo(xf + 0.003, yt + 0.003, xf - innerR, yt + 0.003);
+      glassShape.lineTo(xb - 0.003, yt + 0.003);
+      glassShape.closePath();
+
+      const glassDepth = 0.036;
+      const glassGeo = new THREE.ExtrudeGeometry(glassShape, {
+        depth: glassDepth,
+        bevelEnabled: false,
+        curveSegments: 16
+      });
+      glassGeo.translate(0, 0, -glassDepth / 2);
+      glassGeo.rotateY(-Math.PI / 2);
+      const glassMesh = new THREE.Mesh(glassGeo, mats.opaqueGlass);
+      glassMesh.position.set(px(0), 0, pz(11.45));
+      glassMesh.castShadow = false;
+      glassMesh.receiveShadow = true;
+      g.add(glassMesh);
+
+      return g;
+    }
+
     // =========================================================================
     // 10. 房间标签、毫米级轴网标尺与 3.15m 标高柱
     // =========================================================================
     function buildLabels() {
       const g = new THREE.Group();
+      const isWest = STATE.activeUnit === 'west';
+      const ux = (x) => px(isWest ? -x : x);
       for (const r of ROOMS) {
         const el = document.createElement('div');
         el.className = `room-label ${r.tagCls}`;
         el.innerHTML = `<strong>${r.name}</strong><span class="sub">${r.area}</span>`;
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          showInspector(r);
+          selectUnit(STATE.activeUnit, false);
+          showInspector(r, STATE.activeUnit);
         });
         const obj = new CSS2DObject(el);
-        obj.position.set(px(r.cx), 1.45, pz(r.cz));
+        obj.position.set(ux(r.cx), 1.45, pz(r.cz));
         g.add(obj);
+      }
+      if (isTwinMode()) {
+        const addBadge = (title, sub, x, y, z, cls = '', onClick = null) => {
+          const el = document.createElement('div');
+          el.className = `room-label ${cls}`;
+          el.innerHTML = `<strong>${title}</strong><span class="sub">${sub}</span>`;
+          if (onClick) {
+            el.addEventListener('click', (e) => {
+              e.stopPropagation();
+              onClick();
+            });
+          }
+          const obj = new CSS2DObject(el);
+          obj.position.set(px(x), y, pz(z));
+          g.add(obj);
+        };
+        if (isWest) {
+          addBadge('东户 · 原户型', '点击切换选中', 5.7, 1.65, 7.9, '', () => selectUnit('east', true));
+        } else {
+          addBadge('西户 · 镜像户型', '点击切换选中', -5.7, 1.65, 7.9, '', () => selectUnit('west', true));
+        }
+        addBadge('2.60m 不透明隐私玻璃', '双露台分界隔断', 0.0, 2.75, 12.75, 'gift-full');
       }
       return g;
     }
@@ -1415,25 +1560,35 @@
     function buildDims() {
       const g = new THREE.Group();
       const y = 0.05;
+      const dx = (x) => px(STATE.activeUnit === 'west' ? -x : x);
       // 底部总宽 14700 & 分段
-      addDimLine(g, new THREE.Vector3(px(0), y, pz(14.75)), new THREE.Vector3(px(14.7), y, pz(14.75)), '总宽 14700mm');
-      addDimLine(g, new THREE.Vector3(px(0), y, pz(14.35)), new THREE.Vector3(px(3.3), y, pz(14.35)), '3300');
-      addDimLine(g, new THREE.Vector3(px(3.3), y, pz(12.65)), new THREE.Vector3(px(8.1), y, pz(12.65)), '4800');
-      addDimLine(g, new THREE.Vector3(px(8.1), y, pz(11.85)), new THREE.Vector3(px(11.1), y, pz(11.85)), '3000');
-      addDimLine(g, new THREE.Vector3(px(11.1), y, pz(12.65)), new THREE.Vector3(px(14.7), y, pz(12.65)), '3600');
+      if (STATE.showEast) {
+        addDimLine(g, new THREE.Vector3(px(0), y, pz(14.75)), new THREE.Vector3(px(14.7), y, pz(14.75)), isTwinMode() ? '东户宽 14700mm' : '总宽 14700mm');
+      }
+      if (STATE.showWest) {
+        addDimLine(g, new THREE.Vector3(px(-14.7), y, pz(14.75)), new THREE.Vector3(px(0), y, pz(14.75)), isTwinMode() ? '西户镜像 14700mm' : '西户总宽 14700mm');
+      }
+      if (isTwinMode()) {
+        addDimLine(g, new THREE.Vector3(px(-14.7), y, pz(15.55)), new THREE.Vector3(px(14.7), y, pz(15.55)), '双拼总宽 29400mm');
+      }
+      addDimLine(g, new THREE.Vector3(dx(0), y, pz(14.35)), new THREE.Vector3(dx(3.3), y, pz(14.35)), '3300');
+      addDimLine(g, new THREE.Vector3(dx(3.3), y, pz(12.65)), new THREE.Vector3(dx(8.1), y, pz(12.65)), '4800');
+      addDimLine(g, new THREE.Vector3(dx(8.1), y, pz(11.85)), new THREE.Vector3(dx(11.1), y, pz(11.85)), '3000');
+      addDimLine(g, new THREE.Vector3(dx(11.1), y, pz(12.65)), new THREE.Vector3(dx(14.7), y, pz(12.65)), '3600');
       // 左侧总深 14000
-      addDimLine(g, new THREE.Vector3(px(-1.75), y, pz(0)), new THREE.Vector3(px(-1.75), y, pz(14.0)), '总深 14000mm');
+      const leftX = STATE.showWest ? -16.2 : -1.75;
+      addDimLine(g, new THREE.Vector3(px(leftX), y, pz(0)), new THREE.Vector3(px(leftX), y, pz(14.0)), '总深 14000mm');
       // 顶部北侧分段
-      addDimLine(g, new THREE.Vector3(px(5.3), y, pz(-0.45)), new THREE.Vector3(px(8.1), y, pz(-0.45)), '2800');
-      addDimLine(g, new THREE.Vector3(px(8.1), y, pz(2.15)), new THREE.Vector3(px(9.9), y, pz(2.15)), '1800');
-      addDimLine(g, new THREE.Vector3(px(9.9), y, pz(2.15)), new THREE.Vector3(px(13.0), y, pz(2.15)), '3100');
-      addDimLine(g, new THREE.Vector3(px(13.0), y, pz(2.15)), new THREE.Vector3(px(14.7), y, pz(2.15)), '1700');
+      addDimLine(g, new THREE.Vector3(dx(5.3), y, pz(-0.45)), new THREE.Vector3(dx(8.1), y, pz(-0.45)), '2800');
+      addDimLine(g, new THREE.Vector3(dx(8.1), y, pz(2.15)), new THREE.Vector3(dx(9.9), y, pz(2.15)), '1800');
+      addDimLine(g, new THREE.Vector3(dx(9.9), y, pz(2.15)), new THREE.Vector3(dx(13.0), y, pz(2.15)), '3100');
+      addDimLine(g, new THREE.Vector3(dx(13.0), y, pz(2.15)), new THREE.Vector3(dx(14.7), y, pz(2.15)), '1700');
       return g;
     }
 
     function buildHeightBar() {
       const g = new THREE.Group();
-      const x = px(15.6);
+      const x = px(STATE.showEast ? 15.6 : -15.6);
       const z = pz(11.45);
       const hTotal = getTotalFloorH();
       const hNet = getWallH();
@@ -1490,23 +1645,75 @@
         groundMat.color.setHex(0x111827);
       }
 
-      structureGroup = buildStructure(mats);
-      balconyGroup = buildBalcony(mats);
-      furnitureGroup = buildFurniture(mats);
-      upperGhostGroup = buildUpperGhost(mats);
-      ceilingGroup = buildCeiling(mats);
+      interactiveFloors = [];
+
+      structureGroup = new THREE.Group();
+      balconyGroup = new THREE.Group();
+      furnitureGroup = new THREE.Group();
+      upperGhostGroup = new THREE.Group();
+      ceilingGroup = new THREE.Group();
+
+      if (STATE.showEast) {
+        structureGroup = buildStructure(mats, 'east');
+        balconyGroup = buildBalcony(mats, 'east');
+        furnitureGroup = buildFurniture(mats);
+        upperGhostGroup = buildUpperGhost(mats);
+        ceilingGroup = buildCeiling(mats);
+        rootGroup.add(structureGroup, balconyGroup, furnitureGroup, upperGhostGroup, ceilingGroup);
+      }
+
+      westUnitGroup = new THREE.Group();
+      westFurnitureGroup = new THREE.Group();
+      westUpperGhostGroup = new THREE.Group();
+      westCeilingGroup = new THREE.Group();
+      dividerGroup = new THREE.Group();
+
+      if (STATE.showWest) {
+        const wStruct = buildStructure(mats, 'west');
+        const wBalc = buildBalcony(mats, 'west');
+        westFurnitureGroup = buildFurniture(mats);
+        westUpperGhostGroup = buildUpperGhost(mats);
+        westCeilingGroup = buildCeiling(mats);
+        westUnitGroup.add(wStruct, wBalc, westFurnitureGroup, westUpperGhostGroup, westCeilingGroup);
+        westUnitGroup.scale.x = -1;
+        westUnitGroup.position.x = 2 * px(0) - 0.002;
+        rootGroup.add(westUnitGroup);
+      }
+
+      if (isTwinMode()) {
+        dividerGroup = buildTerraceDivider(mats);
+        rootGroup.add(dividerGroup);
+      }
+
       labelGroup = buildLabels();
       dimGroup = buildDims();
       heightBarGroup = buildHeightBar();
+      rootGroup.add(labelGroup, dimGroup, heightBarGroup);
 
-      rootGroup.add(structureGroup, balconyGroup, furnitureGroup, upperGhostGroup, ceilingGroup, labelGroup, dimGroup, heightBarGroup);
+      if (isTwinMode()) {
+        sunLight.target.position.set(px(0), 0, 0);
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 16;
+        sunLight.shadow.camera.bottom = -16;
+      } else {
+        sunLight.target.position.set(STATE.showWest ? mirrorWorldX(0) : 0, 0, 0);
+        sunLight.shadow.camera.left = -13;
+        sunLight.shadow.camera.right = 13;
+        sunLight.shadow.camera.top = 13;
+        sunLight.shadow.camera.bottom = -13;
+      }
+      sunLight.shadow.camera.updateProjectionMatrix();
       applyVisibility();
     }
 
     function applyVisibility() {
       furnitureGroup.visible = STATE.showFurniture;
+      westFurnitureGroup.visible = STATE.showFurniture;
       upperGhostGroup.visible = STATE.showUpperGhost;
+      westUpperGhostGroup.visible = STATE.showUpperGhost;
       ceilingGroup.visible = STATE.showCeiling;
+      westCeilingGroup.visible = STATE.showCeiling;
       labelGroup.visible = STATE.showLabels;
       dimGroup.visible = STATE.showDims;
       heightBarGroup.visible = STATE.showHeightBar;
@@ -1528,13 +1735,13 @@
       let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
       if (hourAngle > 0) az = 2 * Math.PI - az; // 下午偏西
 
-      const dist = 24;
+      const dist = 28;
       const y = dist * Math.sin(alt);
       const rHoriz = dist * Math.cos(alt);
       // az=0 为正北(-Z), az=PI/2 为正东(+X), az=PI 为正南(+Z)
       const x = rHoriz * Math.sin(az);
       const z = -rHoriz * Math.cos(az);
-      sunLight.position.set(x, y, z);
+      sunLight.position.set(sunLight.target.position.x + x, y, z);
 
       const hh = Math.floor(STATE.sunHour);
       const mm = Math.round((STATE.sunHour - hh) * 60);
@@ -1555,7 +1762,7 @@
       pointer.x = (clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const targets = [structureGroup, balconyGroup];
+      const targets = [structureGroup, balconyGroup, westUnitGroup, dividerGroup];
       const hits = raycaster.intersectObjects(targets, true);
       return hits.length > 0 ? hits[0].point.clone() : null;
     }
@@ -1603,15 +1810,18 @@
         return;
       }
 
-      // 非测距模式：点击房间地面弹出详情
+      // 非测距模式：点击房间地面弹出详情并自动选中对应户型
       if (!STATE.walkMode) {
         pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(interactiveFloors, false);
         if (hits.length > 0 && hits[0].object.userData.roomId) {
-          const r = ROOMS.find(item => item.id === hits[0].object.userData.roomId);
-          if (r) showInspector(r);
+          const { roomId, unit } = hits[0].object.userData;
+          const targetUnit = unit || STATE.activeUnit;
+          const r = ROOMS.find(item => item.id === roomId);
+          selectUnit(targetUnit, true);
+          if (r) showInspector(r, targetUnit);
         }
       }
     });
@@ -1619,18 +1829,36 @@
     // =========================================================================
     // 13. 相机预设与第一人称漫游 (1.65m 眼高)
     // =========================================================================
-    const CAM_PRESETS = {
-      overview: { pos: [13.8, 17.5, 19.2], target: [0.3, 1.0, 0.2] },
-      top: { pos: [0.0, 22.5, 0.01], target: [0, 0, 0] },
-      living: { pos: [-1.6, 2.2, 4.2], target: [-1.6, 1.2, -1.5] },
-      terrace: { pos: [-8.2, 4.5, 9.8], target: [-5.6, 1.1, 5.6] },
-      master: { pos: [7.8, 4.2, 5.2], target: [5.4, 1.1, 1.8] },
-      entry: { pos: [-1.5, 5.2, -7.8], target: [-3.5, 1.1, -5.0] }
-    };
+    function getCamPreset(presetKey) {
+      const singlePresets = {
+        overview: { pos: [13.8, 17.5, 19.2], target: [0.3, 1.0, 0.2] },
+        top: { pos: [0.0, 22.5, 0.01], target: [0, 0, 0] },
+        living: { pos: [-1.6, 2.2, 4.2], target: [-1.6, 1.2, -1.5] },
+        terrace: { pos: [-8.2, 4.5, 9.8], target: [-5.6, 1.1, 5.6] },
+        master: { pos: [7.8, 4.2, 5.2], target: [5.4, 1.1, 1.8] },
+        entry: { pos: [-1.5, 5.2, -7.8], target: [-3.5, 1.1, -5.0] }
+      };
+      if (isTwinMode()) {
+        if (presetKey === 'overview') return { pos: [3.5, 22.5, 28.0], target: [px(0) + 1.0, 0.8, 0.5] };
+        if (presetKey === 'top') return { pos: [px(0), 34.0, 0.01], target: [px(0), 0, 0] };
+        if (presetKey === 'terrace') return { pos: [px(0) - 3.8, 5.0, pz(19.5)], target: [px(0), 1.3, pz(12.7)] };
+      }
+      const p = singlePresets[presetKey] || singlePresets.overview;
+      const useWest = (presetKey === 'overview' || presetKey === 'top')
+        ? (!STATE.showEast && STATE.showWest)
+        : (STATE.activeUnit === 'west');
+      if (useWest) {
+        return {
+          pos: [mirrorWorldX(p.pos[0]), p.pos[1], p.pos[2]],
+          target: [mirrorWorldX(p.target[0]), p.target[1], p.target[2]]
+        };
+      }
+      return p;
+    }
 
     function flyTo(presetKey) {
       if (STATE.walkMode) exitWalkMode();
-      const p = CAM_PRESETS[presetKey];
+      const p = getCamPreset(presetKey);
       if (!p) return;
       camera.position.set(...p.pos);
       controls.target.set(...p.target);
@@ -1649,7 +1877,8 @@
     function enterWalkMode() {
       STATE.walkMode = true;
       controls.enabled = false;
-      camera.position.set(px(5.7), 1.65, pz(9.5)); // 站在客厅中央看南北通透与 3.15m 层高
+      const walkX = STATE.activeUnit === 'west' ? mirrorWorldX(px(5.7)) : px(5.7);
+      camera.position.set(walkX, 1.65, pz(9.5)); // 站在所选户型客厅中央看南北通透与 3.15m 层高
       walkState.yaw = 0;
       walkState.pitch = -0.05;
       updateWalkCameraRotation();
@@ -1700,8 +1929,35 @@
     // =========================================================================
     // 14. UI 事件绑定
     // =========================================================================
-    function showInspector(r) {
-      document.getElementById('inspTitle').textContent = r.name;
+    function selectUnit(unit, shouldRebuild = true) {
+      let visChanged = false;
+      if (unit === 'east' && !STATE.showEast) {
+        STATE.showEast = true;
+        document.getElementById('chkShowEast').checked = true;
+        visChanged = true;
+      } else if (unit === 'west' && !STATE.showWest) {
+        STATE.showWest = true;
+        document.getElementById('chkShowWest').checked = true;
+        visChanged = true;
+      }
+      const changed = STATE.activeUnit !== unit;
+      STATE.activeUnit = unit;
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        const active = btn.dataset.unit === unit;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('hover:bg-white/10', !active);
+      });
+      if ((changed || visChanged) && shouldRebuild) {
+        rebuildScene();
+        if (visChanged) updateSunlight();
+      }
+    }
+
+    function showInspector(r, unit = STATE.activeUnit) {
+      const unitPrefix = unit === 'west' ? '西户(镜像) · ' : '东户 · ';
+      document.getElementById('inspTitle').textContent = unitPrefix + r.name;
       document.getElementById('inspTag').textContent = r.gift;
       document.getElementById('inspMeta').textContent = `面积 ${r.area} · 层高 3.15m (净高 ${getWallH().toFixed(2)}m)`;
       document.getElementById('inspNote').textContent = r.note;
@@ -1743,6 +1999,33 @@
       });
     });
 
+    document.querySelectorAll('.unit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectUnit(btn.dataset.unit, true);
+      });
+    });
+
+    function handleUnitVisibilityChange(chkEl) {
+      const eastEl = document.getElementById('chkShowEast');
+      const westEl = document.getElementById('chkShowWest');
+      if (!eastEl.checked && !westEl.checked) {
+        chkEl.checked = true;
+        return;
+      }
+      STATE.showEast = eastEl.checked;
+      STATE.showWest = westEl.checked;
+      if (STATE.activeUnit === 'east' && !STATE.showEast) {
+        STATE.activeUnit = 'west';
+      } else if (STATE.activeUnit === 'west' && !STATE.showWest) {
+        STATE.activeUnit = 'east';
+      }
+      selectUnit(STATE.activeUnit, false);
+      rebuildScene();
+      updateSunlight();
+      flyTo('overview');
+    }
+    document.getElementById('chkShowEast').addEventListener('change', (e) => handleUnitVisibilityChange(e.target));
+    document.getElementById('chkShowWest').addEventListener('change', (e) => handleUnitVisibilityChange(e.target));
     document.getElementById('chkEncloseBalcony').addEventListener('change', (e) => {
       STATE.encloseBalcony = e.target.checked;
       rebuildScene();
@@ -1842,6 +2125,7 @@
 
     rebuildScene();
     updateSunlight();
+    flyTo('overview');
     animate();
   </script>
 </body>
