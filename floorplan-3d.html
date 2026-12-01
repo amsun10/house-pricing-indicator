@@ -292,6 +292,565 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const gltfLoader = new GLTFLoader();
+    const MODEL_CACHE = new Map();
+
+    function loadGltfCached(url) {
+      if (!MODEL_CACHE.has(url)) {
+        const promise = new Promise((resolve, reject) => {
+          gltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+        });
+        MODEL_CACHE.set(url, promise);
+      }
+      return MODEL_CACHE.get(url);
+    }
+
+    function placeRealFurniture(parent, url, spec) {
+      const {
+        x, z, y = 0.02, targetW, targetD, targetH = null, rotY = 0,
+        fallbackGroup = null, lightStyle = true, modernPot = false,
+        tintHex = 0xfff8ef, liftEmissive = 0x3d3328, liftIntensity = 0.24
+      } = spec;
+      const slot = new THREE.Group();
+      if (fallbackGroup) slot.add(fallbackGroup);
+      parent.add(slot);
+
+      loadGltfCached(url).then((srcScene) => {
+        const model = srcScene.clone(true);
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (modernPot && obj.material) {
+              const nodeName = (obj.name || '').toLowerCase();
+              const isPot = /(?:^|_)pot(?:_|$)|vase/.test(nodeName);
+              if (isPot) {
+                obj.material = new THREE.MeshStandardMaterial({
+                  color: 0xf4f0e8,
+                  roughness: 0.52,
+                  metalness: 0.04
+                });
+              }
+            } else if (lightStyle && obj.material) {
+              const applyLight = (m) => {
+                const cm = m.clone();
+                if (cm.color) {
+                  cm.color.lerp(new THREE.Color(tintHex), 0.48);
+                }
+                if (cm.emissive) {
+                  cm.emissive.setHex(liftEmissive);
+                  cm.emissiveIntensity = liftIntensity;
+                }
+                if (typeof cm.roughness === 'number') {
+                  cm.roughness = Math.min(0.92, Math.max(cm.roughness, 0.45));
+                }
+                return cm;
+              };
+              obj.material = Array.isArray(obj.material) ? obj.material.map(applyLight) : applyLight(obj.material);
+            }
+          }
+        });
+
+        const holder = new THREE.Group();
+        holder.rotation.y = rotY;
+        holder.add(model);
+        holder.updateMatrixWorld(true);
+
+        const box = new THREE.Box3().setFromObject(holder);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        if (size.x > 0 && size.y > 0 && size.z > 0) {
+          const sx = targetW ? targetW / size.x : Infinity;
+          const sz = targetD ? targetD / size.z : Infinity;
+          const sy = targetH ? targetH / size.y : Infinity;
+          const scale = Math.min(sx, sz, sy);
+          if (Number.isFinite(scale) && scale > 0) {
+            holder.scale.setScalar(scale);
+            holder.updateMatrixWorld(true);
+          }
+        }
+
+        const fitBox = new THREE.Box3().setFromObject(holder);
+        const center = new THREE.Vector3();
+        fitBox.getCenter(center);
+        holder.position.x += px(x) - center.x;
+        holder.position.z += pz(z) - center.z;
+        holder.position.y += y - fitBox.min.y;
+
+        if (fallbackGroup) slot.remove(fallbackGroup);
+        slot.add(holder);
+      }).catch((err) => {
+        console.warn('[GLTF] Failed to load model:', url, err);
+      });
+    }
+
+    // 高定浅色玻璃门通顶衣柜生成器 (facing: '+x' | '-x' | '+z' | '-z')
+    function addGlassWardrobe(g, x1, z1, x2, z2, yTop, facing, mats, opts = {}) {
+      const y0 = 0.02;
+      const kickH = 0.08;
+      const t = 0.03;
+      const doorCount = opts.doors || Math.max(2, Math.round(((facing === '+x' || facing === '-x') ? (z2 - z1) : (x2 - x1)) / 0.55));
+      const glassMat = mats.wardrobeGlass || mats.glass;
+      const metalMat = mats.champagneGold || mats.frame;
+      const lightMat = opts.rgbAccent ? mats.rgbCyan : mats.warmGlow;
+
+      // 柜体顶板、底板与踢脚线
+      addBox(g, x1, z1, x2, z2, y0, y0 + kickH, mats.furnitureMain);
+      addBox(g, x1, z1, x2, z2, yTop - 0.04, yTop, mats.furnitureMain);
+
+      const alongZ = (facing === '+x' || facing === '-x');
+      if (alongZ) {
+        const backX1 = facing === '+x' ? x1 : x2 - t;
+        const backX2 = facing === '+x' ? x1 + t : x2;
+        const doorX1 = facing === '+x' ? x2 - 0.025 : x1;
+        const doorX2 = facing === '+x' ? x2 : x1 + 0.025;
+        const innerX1 = facing === '+x' ? x1 + t : x1 + 0.035;
+        const innerX2 = facing === '+x' ? x2 - 0.035 : x2 - t;
+        const midX = (innerX1 + innerX2) / 2;
+
+        // 背板 & 左右侧板
+        addBox(g, backX1, z1, backX2, z2, y0 + kickH, yTop - 0.04, mats.furnitureWood);
+        addBox(g, x1, z1, x2, z1 + t, y0 + kickH, yTop - 0.04, mats.furnitureMain);
+        addBox(g, x1, z2 - t, x2, z2, y0 + kickH, yTop - 0.04, mats.furnitureMain);
+
+        // 内部暖木层板 + 挂衣杆 + 浅色挂衣剪影 + 嵌入式灯带
+        [0.52, 1.05, 1.98].forEach(sy => {
+          if (sy < yTop - 0.12) {
+            addBox(g, innerX1, z1 + t, innerX2, z2 - t, sy, sy + 0.025, mats.furnitureWood);
+          }
+        });
+        // 顶部与中层柜内灯带
+        addBox(g, midX - 0.02, z1 + 0.08, midX + 0.02, z2 - 0.08, yTop - 0.065, yTop - 0.045, lightMat, false, false);
+        addBox(g, midX - 0.02, z1 + 0.08, midX + 0.02, z2 - 0.08, 1.955, 1.975, lightMat, false, false);
+        // 挂衣杆 & 几件浅色挂衣质感块
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, Math.max(0.2, z2 - z1 - 0.12), 10), metalMat);
+        rod.rotation.x = Math.PI / 2;
+        rod.position.set(px(midX), 1.86, pz((z1 + z2) / 2));
+        g.add(rod);
+        const hangColors = [mats.fabricWarm, mats.furnitureMain, mats.rugWarm];
+        for (let hz = z1 + 0.18; hz < z2 - 0.18; hz += 0.22) {
+          addBox(g, midX - 0.14, hz - 0.04, midX + 0.14, hz + 0.04, 1.18, 1.82, hangColors[Math.floor(hz * 10) % hangColors.length], false, false);
+        }
+
+        // 玻璃门扇 + 香槟金窄边框 + 极简长拉手
+        const span = z2 - z1;
+        const dw = span / doorCount;
+        for (let i = 0; i < doorCount; i++) {
+          const dz1 = z1 + i * dw + 0.008;
+          const dz2 = z1 + (i + 1) * dw - 0.008;
+          // 金属外框
+          addBox(g, doorX1, dz1, doorX2, dz1 + 0.022, y0 + kickH, yTop - 0.04, metalMat);
+          addBox(g, doorX1, dz2 - 0.022, doorX2, dz2, y0 + kickH, yTop - 0.04, metalMat);
+          addBox(g, doorX1, dz1, doorX2, dz2, y0 + kickH, y0 + kickH + 0.025, metalMat);
+          addBox(g, doorX1, dz1, doorX2, dz2, yTop - 0.065, yTop - 0.04, metalMat);
+          // 透明茶色玻璃门芯
+          addBox(g, doorX1 + 0.006, dz1 + 0.022, doorX2 - 0.006, dz2 - 0.022, y0 + kickH + 0.025, yTop - 0.065, glassMat, false, false);
+          // 长条金属拉手
+          const handleZ = (i % 2 === 0) ? dz2 - 0.045 : dz1 + 0.045;
+          const hx = facing === '+x' ? doorX2 + 0.012 : doorX1 - 0.012;
+          addBox(g, hx - 0.008, handleZ - 0.008, hx + 0.008, handleZ + 0.008, 0.85, 1.48, metalMat);
+        }
+      } else {
+        const backZ1 = facing === '+z' ? z1 : z2 - t;
+        const backZ2 = facing === '+z' ? z1 + t : z2;
+        const doorZ1 = facing === '+z' ? z2 - 0.025 : z1;
+        const doorZ2 = facing === '+z' ? z2 : z1 + 0.025;
+        const innerZ1 = facing === '+z' ? z1 + t : z1 + 0.035;
+        const innerZ2 = facing === '+z' ? z2 - 0.035 : z2 - t;
+        const midZ = (innerZ1 + innerZ2) / 2;
+
+        addBox(g, x1, backZ1, x2, backZ2, y0 + kickH, yTop - 0.04, mats.furnitureWood);
+        addBox(g, x1, z1, x1 + t, z2, y0 + kickH, yTop - 0.04, mats.furnitureMain);
+        addBox(g, x2 - t, z1, x2, z2, y0 + kickH, yTop - 0.04, mats.furnitureMain);
+
+        [0.52, 1.05, 1.98].forEach(sy => {
+          if (sy < yTop - 0.12) {
+            addBox(g, x1 + t, innerZ1, x2 - t, innerZ2, sy, sy + 0.025, mats.furnitureWood);
+          }
+        });
+        addBox(g, x1 + 0.08, midZ - 0.02, x2 - 0.08, midZ + 0.02, yTop - 0.065, yTop - 0.045, lightMat, false, false);
+        addBox(g, x1 + 0.08, midZ - 0.02, x2 - 0.08, midZ + 0.02, 1.955, 1.975, lightMat, false, false);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, Math.max(0.2, x2 - x1 - 0.12), 10), metalMat);
+        rod.rotation.z = Math.PI / 2;
+        rod.position.set(px((x1 + x2) / 2), 1.86, pz(midZ));
+        g.add(rod);
+        const hangColors = [mats.fabricWarm, mats.furnitureMain, mats.rugWarm];
+        for (let hx = x1 + 0.18; hx < x2 - 0.18; hx += 0.22) {
+          addBox(g, hx - 0.04, midZ - 0.14, hx + 0.04, midZ + 0.14, 1.18, 1.82, hangColors[Math.floor(hx * 10) % hangColors.length], false, false);
+        }
+
+        const span = x2 - x1;
+        const dw = span / doorCount;
+        for (let i = 0; i < doorCount; i++) {
+          const dx1 = x1 + i * dw + 0.008;
+          const dx2 = x1 + (i + 1) * dw - 0.008;
+          addBox(g, dx1, doorZ1, dx1 + 0.022, doorZ2, y0 + kickH, yTop - 0.04, metalMat);
+          addBox(g, dx2 - 0.022, doorZ1, dx2, doorZ2, y0 + kickH, yTop - 0.04, metalMat);
+          addBox(g, dx1, doorZ1, dx2, doorZ2, y0 + kickH, y0 + kickH + 0.025, metalMat);
+          addBox(g, dx1, doorZ1, dx2, doorZ2, yTop - 0.065, yTop - 0.04, metalMat);
+          addBox(g, dx1 + 0.022, doorZ1 + 0.006, dx2 - 0.022, doorZ2 - 0.006, y0 + kickH + 0.025, yTop - 0.065, glassMat, false, false);
+          const handleX = (i % 2 === 0) ? dx2 - 0.045 : dx1 + 0.045;
+          const hz = facing === '+z' ? doorZ2 + 0.012 : doorZ1 - 0.012;
+          addBox(g, handleX - 0.008, hz - 0.008, handleX + 0.008, hz + 0.008, 0.85, 1.48, metalMat);
+        }
+      }
+    }
+
+    // 装饰挂画生成器 (theme: 'warmAbstract' | 'sunset' | 'botanical' | 'cyber')
+    const ART_MAT_CACHE = new Map();
+    function getArtMaterial(theme) {
+      if (ART_MAT_CACHE.has(theme)) return ART_MAT_CACHE.get(theme);
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 320;
+      const ctx = c.getContext('2d');
+      // 白色卡纸衬边
+      ctx.fillStyle = theme === 'cyber' ? '#0f172a' : '#faf7f2';
+      ctx.fillRect(0, 0, 256, 320);
+
+      if (theme === 'warmAbstract') {
+        ctx.fillStyle = '#efe7dc';
+        ctx.fillRect(22, 24, 212, 272);
+        ctx.fillStyle = '#d4a373';
+        ctx.beginPath(); ctx.arc(155, 130, 56, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b58363';
+        ctx.beginPath(); ctx.roundRect(44, 155, 115, 120, [58, 58, 0, 0]); ctx.fill();
+        ctx.strokeStyle = '#6c584c'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(60, 95); ctx.bezierCurveTo(120, 45, 165, 210, 210, 175); ctx.stroke();
+      } else if (theme === 'sunset') {
+        const grad = ctx.createLinearGradient(0, 24, 0, 296);
+        grad.addColorStop(0, '#f5e6d3');
+        grad.addColorStop(0.55, '#e8b48a');
+        grad.addColorStop(1, '#c88b68');
+        ctx.fillStyle = grad;
+        ctx.fillRect(22, 24, 212, 272);
+        ctx.fillStyle = '#fff5e4';
+        ctx.beginPath(); ctx.arc(128, 132, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9c6644';
+        ctx.beginPath(); ctx.moveTo(22, 235); ctx.quadraticCurveTo(95, 180, 175, 225); ctx.quadraticCurveTo(210, 245, 234, 220); ctx.lineTo(234, 296); ctx.lineTo(22, 296); ctx.fill();
+      } else if (theme === 'botanical') {
+        ctx.fillStyle = '#f3f1ea';
+        ctx.fillRect(22, 24, 212, 272);
+        ctx.strokeStyle = '#5f7a61'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(128, 275); ctx.quadraticCurveTo(118, 165, 140, 62); ctx.stroke();
+        ctx.fillStyle = '#84a583';
+        [[115, 210, -0.6], [148, 190, 0.6], [112, 155, -0.5], [150, 135, 0.55], [122, 100, -0.45]].forEach(([lx, ly, ang]) => {
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang);
+          ctx.beginPath(); ctx.ellipse(0, 0, 28, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else {
+        // cyber 电竞霓虹艺术画
+        const grad = ctx.createLinearGradient(22, 24, 234, 296);
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(0.5, '#312e81');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(16, 18, 224, 284);
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(128, 145, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(54, 220); ctx.lineTo(128, 72); ctx.lineTo(202, 220); ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(72, 242, 112, 8);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.45,
+        emissive: theme === 'cyber' ? 0x3b0764 : 0x000000,
+        emissiveIntensity: theme === 'cyber' ? 0.35 : 0.0
+      });
+      ART_MAT_CACHE.set(theme, mat);
+      return mat;
+    }
+
+    function addFramedArt(g, cx, cy, cz, w, h, rotY, theme, mats) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), cy, pz(cz));
+      grp.rotation.y = rotY;
+      const frameMat = theme === 'cyber' ? mats.frame : (mats.champagneGold || mats.furnitureWood);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h + 0.04, 0.022), frameMat);
+      frame.castShadow = true;
+      const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), getArtMaterial(theme));
+      canvas.position.z = 0.013;
+      grp.add(frame, canvas);
+      g.add(grp);
+    }
+
+    // 柔和圆角方块工具 (现代极简软包家具基础)
+    function makeBevelBox(w, h, d, r, mat) {
+      const bw = Math.max(0.02, w - 2 * r);
+      const bd = Math.max(0.02, d - 2 * r);
+      const bh = Math.max(0.02, h - 2 * r);
+      const shape = new THREE.Shape();
+      const hw = bw / 2, hd = bd / 2;
+      shape.moveTo(-hw, -hd);
+      shape.lineTo(hw, -hd);
+      shape.lineTo(hw, hd);
+      shape.lineTo(-hw, hd);
+      shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: bh,
+        bevelEnabled: true,
+        bevelThickness: r,
+        bevelSize: r,
+        bevelSegments: 3
+      });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, -bh / 2, 0);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // 现代意式浅色云朵沙发 (带贵妃位 + 饱满模块坐垫 + 抱枕 + 细金属脚)
+    function addModernCloudSofa(g, cx, cz, mats) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), 0.026, pz(cz));
+      // 底座框架 (3.0m 长沿 Z, 1.00m 深沿 X，面向 -X 电视墙)
+      const base = makeBevelBox(0.96, 0.14, 2.98, 0.03, mats.furnitureMain);
+      base.position.set(0, 0.14, 0);
+      grp.add(base);
+      // 极简香槟金细脚
+      [[-0.38, -1.36], [0.38, -1.36], [-0.38, 1.36], [0.38, 1.36], [0, 0]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.08, 10), mats.champagneGold);
+        leg.position.set(lx, 0.04, lz);
+        grp.add(leg);
+      });
+      // 三段饱满圆角模块坐垫
+      [-0.94, 0, 0.94].forEach((sz) => {
+        const seat = makeBevelBox(0.88, 0.22, 0.92, 0.05, mats.fabricWarm);
+        seat.position.set(-0.04, 0.31, sz);
+        grp.add(seat);
+      });
+      // 贵妃榻延伸段 (靠北侧 Z 负向)
+      const chaiseBase = makeBevelBox(0.74, 0.14, 0.96, 0.03, mats.furnitureMain);
+      chaiseBase.position.set(-0.82, 0.14, -0.96);
+      const chaiseSeat = makeBevelBox(0.76, 0.22, 0.92, 0.05, mats.fabricWarm);
+      chaiseSeat.position.set(-0.82, 0.31, -0.96);
+      grp.add(chaiseBase, chaiseSeat);
+      // 饱满圆润靠背 + 两侧软包扶手
+      [-0.94, 0, 0.94].forEach((sz) => {
+        const back = makeBevelBox(0.24, 0.44, 0.90, 0.06, mats.fabricWarm);
+        back.position.set(0.36, 0.62, sz);
+        back.rotation.z = -0.08;
+        grp.add(back);
+      });
+      [-1.44, 1.44].forEach((az) => {
+        const arm = makeBevelBox(0.92, 0.40, 0.16, 0.045, mats.fabricWarm);
+        arm.position.set(0.0, 0.44, az);
+        grp.add(arm);
+      });
+      // 4 只暖杏/奶白立体抱枕
+      [[-1.08, mats.fabricAccent], [-0.42, mats.furnitureMain], [0.46, mats.fabricAccent], [1.08, mats.furnitureMain]].forEach(([pzOff, m], idx) => {
+        const p = makeBevelBox(0.14, 0.34, 0.34, 0.04, m);
+        p.position.set(0.18, 0.56, pzOff);
+        p.rotation.z = 0.22;
+        p.rotation.y = (idx % 2 === 0 ? 1 : -1) * 0.16;
+        grp.add(p);
+      });
+      g.add(grp);
+    }
+
+    // 现代岩板+浅原木子母圆茶几
+    function addModernCoffeeTables(g, cx, cz, mats) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), 0.026, pz(cz));
+      // 大圆岩板主茶几 (直径 0.90m, 高 0.34m)
+      const bigBase = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 0.28, 28), mats.furnitureMain);
+      bigBase.position.set(0, 0.14, 0.08);
+      bigBase.castShadow = true;
+      const bigRing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 28), mats.champagneGold);
+      bigRing.position.set(0, 0.03, 0.08);
+      const bigTop = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.035, 36), mats.sillStone);
+      bigTop.position.set(0, 0.31, 0.08);
+      bigTop.castShadow = true; bigTop.receiveShadow = true;
+      // 小圆浅原木副茶几 (直径 0.56m, 高 0.42m，交错叠放)
+      const smTop = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.035, 28), mats.furnitureWood);
+      smTop.position.set(0.28, 0.41, -0.34);
+      smTop.castShadow = true; smTop.receiveShadow = true;
+      const smLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.39, 20), mats.champagneGold);
+      smLeg.position.set(0.28, 0.20, -0.34);
+      grp.add(bigBase, bigRing, bigTop, smTop, smLeg);
+      g.add(grp);
+    }
+
+    // 现代极简浅色悬空一字电视柜 (带底部暖光灯带)
+    function addModernTvUnit(g, x, z1, z2, mats) {
+      const body = makeBevelBox(0.42, 0.32, z2 - z1, 0.02, mats.furnitureMain);
+      body.position.set(px(x), 0.36, pz((z1 + z2) / 2));
+      g.add(body);
+      // 浅橡木台面 + 香槟金抽屉拉缝 + 底部悬空暖光灯带
+      addBox(g, x - 0.21, z1 + 0.02, x + 0.21, z2 - 0.02, 0.515, 0.535, mats.furnitureWood);
+      addBox(g, x - 0.14, z1 + 0.08, x + 0.12, z2 - 0.08, 0.185, 0.205, mats.warmGlow, false, false);
+      const step = (z2 - z1) / 4;
+      for (let i = 1; i < 4; i++) {
+        addBox(g, x + 0.205, z1 + i * step - 0.005, x + 0.218, z1 + i * step + 0.005, 0.23, 0.50, mats.champagneGold);
+      }
+    }
+
+    // 现代白色岩板圆餐桌 + 6把奶油弧背极简餐椅
+    function addModernDiningSet(g, cx, cz, mats) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), 0.025, pz(cz));
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 0.70, 28), mats.furnitureMain);
+      ped.position.y = 0.35; ped.castShadow = true;
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.04, 28), mats.champagneGold);
+      ring.position.y = 0.02;
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.70, 0.036, 36), mats.sillStone);
+      top.position.y = 0.73; top.castShadow = true; top.receiveShadow = true;
+      grp.add(ped, ring, top);
+
+      for (let i = 0; i < 6; i++) {
+        const ang = (i * Math.PI) / 3 + Math.PI / 6;
+        const ch = new THREE.Group();
+        ch.position.set(Math.cos(ang) * 0.84, 0, Math.sin(ang) * 0.84);
+        ch.rotation.y = -ang + Math.PI / 2;
+        // 细金属四腿
+        [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, 0.43, 8), mats.champagneGold);
+          leg.position.set(lx, 0.215, lz);
+          ch.add(leg);
+        });
+        // 圆润奶油布艺坐垫 + 半包弧形靠背
+        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.22, 0.07, 20), mats.fabricWarm);
+        seat.position.y = 0.45; seat.castShadow = true;
+        const back = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 0.32, 20, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+          mats.fabricWarm
+        );
+        back.position.set(0, 0.65, 0.01);
+        back.rotation.y = Math.PI;
+        ch.add(seat, back);
+        grp.add(ch);
+      }
+      g.add(grp);
+    }
+
+    // 现代意式软包悬浮大床 (带圆角床头 + 床底暖光灯带 + 蓬松床品 + 4枕头 + 搭毯)
+    function addModernBed(g, cx, cz, w, d, rotY, mats, opts = {}) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), opts.y || 0.025, pz(cz));
+      grp.rotation.y = rotY;
+      const quiltMat = opts.quiltMat || mats.furnitureMain;
+      const throwMat = opts.throwMat || mats.fabricAccent;
+
+      // 悬浮底框 + 床底氛围灯带
+      const underBox = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.12, d * 0.80), mats.furnitureAccent);
+      underBox.position.set(0, 0.06, 0.04);
+      const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.02, d * 0.84), opts.rgbUnder ? mats.rgbCyan : mats.warmGlow);
+      glowStrip.position.set(0, 0.03, 0.04);
+      const frame = makeBevelBox(w + 0.08, 0.20, d + 0.06, 0.04, mats.fabricWarm);
+      frame.position.set(0, 0.20, 0.02);
+      // 饱满圆角床垫
+      const mattress = makeBevelBox(w - 0.04, 0.22, d - 0.14, 0.05, mats.furnitureMain);
+      mattress.position.set(0, 0.38, 0.06);
+      // 翻折蓬松羽绒被 + 撞色床尾搭毯
+      const quilt = makeBevelBox(w + 0.02, 0.09, d * 0.64, 0.04, quiltMat);
+      quilt.position.set(0, 0.49, d * 0.16);
+      const throwBlanket = makeBevelBox(w + 0.04, 0.05, d * 0.22, 0.02, throwMat);
+      throwBlanket.position.set(0, 0.525, d * 0.34);
+      // 圆润软包双拼大床头
+      const hb = makeBevelBox(w + 0.16, 1.02, 0.14, 0.05, mats.fabricWarm);
+      hb.position.set(0, 0.54, -d / 2 + 0.04);
+      // 饱满立体枕头
+      const pillowCount = w >= 1.45 ? 2 : 1;
+      const pSpan = w * 0.38;
+      for (let i = 0; i < pillowCount; i++) {
+        const pxOff = pillowCount === 2 ? (i === 0 ? -w * 0.23 : w * 0.23) : 0;
+        const pil = makeBevelBox(pSpan, 0.14, 0.36, 0.05, mats.furnitureMain);
+        pil.position.set(pxOff, 0.54, -d / 2 + 0.32);
+        pil.rotation.x = 0.22;
+        const pil2 = makeBevelBox(pSpan * 0.85, 0.12, 0.28, 0.04, throwMat);
+        pil2.position.set(pxOff, 0.56, -d / 2 + 0.48);
+        pil2.rotation.x = 0.32;
+        grp.add(pil, pil2);
+      }
+      grp.add(underBox, glowStrip, frame, mattress, quilt, throwBlanket, hb);
+      g.add(grp);
+    }
+
+    // 现代极简圆角双抽床头柜 + 蘑菇暖光台灯
+    function addModernNightstand(g, cx, cz, rotY, mats, withLamp = true) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), 0.025, pz(cz));
+      grp.rotation.y = rotY;
+      const body = makeBevelBox(0.46, 0.38, 0.40, 0.03, mats.furnitureMain);
+      body.position.y = 0.28;
+      const top = makeBevelBox(0.47, 0.03, 0.41, 0.012, mats.furnitureWood);
+      top.position.y = 0.48;
+      // 细金属脚
+      [[-0.17, -0.14], [0.17, -0.14], [-0.17, 0.14], [0.17, 0.14]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.008, 0.10, 8), mats.champagneGold);
+        leg.position.set(lx, 0.05, lz);
+        grp.add(leg);
+      });
+      grp.add(body, top);
+      if (withLamp) {
+        const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.18, 16), mats.furnitureMain);
+        lStem.position.set(0, 0.58, 0);
+        const lDome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.warmGlow);
+        lDome.position.set(0, 0.65, 0);
+        grp.add(lStem, lDome);
+      }
+      g.add(grp);
+    }
+
+    // 主卧极简悬浮梳妆台 + LED 发光圆镜 + 奶白羊羔绒圆凳
+    function addModernVanity(g, x, z, mats) {
+      const top = makeBevelBox(0.45, 0.12, 0.98, 0.02, mats.furnitureWood);
+      top.position.set(px(x), 0.72, pz(z));
+      const drawer = makeBevelBox(0.44, 0.10, 0.96, 0.015, mats.furnitureMain);
+      drawer.position.set(px(x), 0.66, pz(z));
+      // LED 发光圆镜 (贴西墙 X=11.20)
+      const mirrorRing = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.018, 12, 32), mats.warmGlow);
+      mirrorRing.rotation.y = Math.PI / 2;
+      mirrorRing.position.set(px(x - 0.20), 1.32, pz(z));
+      const mirrorGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.015, 28), mats.glass);
+      mirrorGlass.rotation.z = Math.PI / 2;
+      mirrorGlass.position.set(px(x - 0.20), 1.32, pz(z));
+      // 奶油羊羔绒圆凳
+      const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.42, 22), mats.fabricWarm);
+      stool.position.set(px(x + 0.48), 0.23, pz(z));
+      stool.castShadow = true;
+      const stoolRing = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 22), mats.champagneGold);
+      stoolRing.position.set(px(x + 0.48), 0.04, pz(z));
+      g.add(top, drawer, mirrorRing, mirrorGlass, stool, stoolRing);
+    }
+
+    // 现代极简微水泥奶白花箱 (彻底替换农场破旧木箱)
+    function addModernPlanterBox(g, x1, z1, x2, z2, h, mats) {
+      const w = x2 - x1, d = z2 - z1;
+      const box = makeBevelBox(w, h, d, 0.025, mats.furnitureMain);
+      box.position.set(px((x1 + x2) / 2), 0.02 + h / 2, pz((z1 + z2) / 2));
+      g.add(box);
+      // 顶部微凹暗色种植土层 + 细香槟金收口线
+      addBox(g, x1 + 0.04, z1 + 0.04, x2 - 0.04, z2 - 0.04, 0.02 + h - 0.04, 0.02 + h + 0.005, mats.furnitureAccent);
+      addBox(g, x1, z1, x2, z2, 0.05, 0.068, mats.champagneGold);
+    }
+
+    // 现代极简浅白/浅橡木书桌 (适合白桌搭电竞房与次卧3)
+    function addModernDesk(g, cx, cz, w, d, rotY, mats) {
+      const grp = new THREE.Group();
+      grp.position.set(px(cx), 0.02, pz(cz));
+      grp.rotation.y = rotY;
+      const top = makeBevelBox(w, 0.045, d, 0.015, mats.furnitureMain);
+      top.position.y = 0.73;
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, 0.02, d - 0.04), mats.furnitureWood);
+      edge.position.y = 0.70;
+      [-w / 2 + 0.08, w / 2 - 0.08].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.70, d * 0.78), mats.furnitureMain);
+        leg.position.set(lx, 0.35, 0);
+        leg.castShadow = true;
+        grp.add(leg);
+      });
+      grp.add(top, edge);
+      g.add(grp);
+    }
 
     // =========================================================================
     // 1. 精确坐标系统 (单位: 米 m; X=东, Z=南, Y=上; 原点在户型包围盒中心)
@@ -451,8 +1010,8 @@
           roughness: 0.3
         }),
         terraceDeck: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x064e3b : (isClay ? 0xd1d5db : 0x8d6e53),
-          roughness: 0.8
+          color: isBP ? 0x064e3b : (isClay ? 0xd1d5db : 0xd8d1c7),
+          roughness: 0.68
         }),
         foyerTile: new THREE.MeshStandardMaterial({
           color: isBP ? 0x1e293b : (isClay ? 0xe2e8f0 : 0x94a3b8),
@@ -504,24 +1063,111 @@
           roughness: 0.25
         }),
         furnitureMain: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x38bdf8 : (isClay ? 0xffffff : 0xf1f5f9),
-          roughness: 0.65
+          color: isBP ? 0x38bdf8 : (isClay ? 0xffffff : 0xf7f3ec),
+          roughness: 0.6
         }),
         furnitureAccent: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x818cf8 : (isClay ? 0xe2e8f0 : 0x475569),
+          color: isBP ? 0x818cf8 : (isClay ? 0xe2e8f0 : 0x57534e),
           roughness: 0.55
         }),
         furnitureWood: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x60a5fa : (isClay ? 0xf1f5f9 : 0xa47551),
-          roughness: 0.6
+          color: isBP ? 0x60a5fa : (isClay ? 0xf1f5f9 : 0xcfb292),
+          roughness: 0.58
+        }),
+        champagneGold: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x93c5fd : (isClay ? 0x94a3b8 : 0xc9b18a),
+          roughness: 0.32,
+          metalness: 0.65
+        }),
+        wardrobeGlass: new THREE.MeshPhysicalMaterial({
+          color: isBP ? 0x38bdf8 : 0xd6c7b2,
+          transparent: true,
+          opacity: isBP ? 0.3 : 0.42,
+          roughness: 0.12,
+          metalness: 0.08,
+          side: THREE.DoubleSide
         }),
         fabricWarm: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x38bdf8 : (isClay ? 0xf8fafc : 0xd6cfc7),
+          color: isBP ? 0x38bdf8 : (isClay ? 0xf8fafc : 0xeae2d6),
           roughness: 0.9
         }),
         fabricAccent: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x6366f1 : (isClay ? 0xdbeafe : 0x64748b),
+          color: isBP ? 0x6366f1 : (isClay ? 0xdbeafe : 0xd4a373),
           roughness: 0.85
+        }),
+        rgbCyan: new THREE.MeshStandardMaterial({
+          color: 0x67e8f9,
+          emissive: 0x06b6d4,
+          emissiveIntensity: 1.4,
+          roughness: 0.2
+        }),
+        rgbPurple: new THREE.MeshStandardMaterial({
+          color: 0xe879f9,
+          emissive: 0xa855f7,
+          emissiveIntensity: 1.4,
+          roughness: 0.2
+        }),
+        rugGaming: (() => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = isBP ? '#1e293b' : '#dfe4ea';
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = 'rgba(99,102,241,0.22)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(14, 14, 228, 228);
+          ctx.strokeStyle = 'rgba(6,182,212,0.25)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(14, 128); ctx.lineTo(242, 128); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(128, 14); ctx.lineTo(128, 242); ctx.stroke();
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+        })(),
+        rugWarm: (() => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = isBP ? '#1e293b' : (isClay ? '#f1f5f9' : '#e2d7c7');
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = isBP ? 'rgba(96,165,250,0.18)' : 'rgba(120,100,80,0.14)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 256; i += 6) {
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          }
+          ctx.strokeStyle = isBP ? 'rgba(148,163,184,0.35)' : 'rgba(150,128,104,0.35)';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(10, 10, 236, 236);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0.0 });
+        })(),
+        rugSoft: (() => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = isBP ? '#334155' : (isClay ? '#e2e8f0' : '#cfc7bc');
+          ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = isBP ? 'rgba(148,163,184,0.15)' : 'rgba(90,82,74,0.12)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 256; i += 8) {
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+          }
+          ctx.strokeStyle = isBP ? 'rgba(148,163,184,0.3)' : 'rgba(115,105,95,0.28)';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(12, 12, 232, 232);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.97, metalness: 0.0 });
+        })(),
+        warmGlow: new THREE.MeshStandardMaterial({
+          color: 0xfef3c7,
+          emissive: 0xf59e0b,
+          emissiveIntensity: isBP ? 0.25 : 0.85,
+          roughness: 0.35
         }),
         plant: new THREE.MeshStandardMaterial({
           color: isBP ? 0x10b981 : (isClay ? 0xcbd5e1 : 0x2e7d32),
@@ -573,12 +1219,12 @@
       { id: 'storage', name: '储藏室', area: '1.4㎡', gift: '套内', tagCls: '', cx: 2.85, cz: 5.30, note: '0.90m × 1.60m 独立储藏间，靠近入户与客厅' },
       { id: 'living', name: '客餐厅', area: '40.6㎡', gift: '含南阳台半赠送', tagCls: 'gift-half', cx: 5.7, cz: 7.9, note: '4.80m 大开间横竖一体客餐厅，南阳台默认封窗落地大玻璃，西侧设小门直通露台' },
       { id: 'bed1', name: '次卧 1 (老人房)', area: '14.7㎡', gift: '套内', tagCls: '', cx: 1.85, cz: 9.0, note: '南向大次卧（老人房），开间 3.30m，南向通顶落地移门直通 9.8㎡ 露台（西侧无窗）' },
-      { id: 'terrace', name: '空中露台', area: '9.8㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 1.65, cz: 12.75, note: '四代住宅奇数层标志性全赠送露台（3.30m × 2.55m），两层 6.3m 挑空无遮挡' },
+      { id: 'terrace', name: '空中微醺露台', area: '9.8㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 1.65, cz: 12.75, note: '四代住宅 6.3m 挑空年轻态露台（南向观景微醺高脚吧台 + 户外懒人云朵沙发 + 电子篝火圆几 + 迷你精酿冰吧）' },
       { id: 'bath_guest', name: '客卫', area: '5.1㎡', gift: '含1.4㎡飘窗', tagCls: '', cx: 9.0, cz: 4.65, note: '1.80m × 2.85m 干湿分离明卫，北向带 1.4㎡ 飘窗' },
       { id: 'bed3', name: '次卧 3', area: '8.8㎡', gift: '含2.3㎡飘窗', tagCls: '', cx: 11.45, cz: 4.65, note: '3.10m × 2.85m 北次卧/书房，北向带 2.3㎡ 飘窗' },
       { id: 'bath_master', name: '主卫', area: '4.9㎡', gift: '含1.0㎡飘窗', tagCls: '', cx: 13.85, cz: 4.65, note: '1.70m × 2.85m 主卧专属明卫，北向带 1.0㎡ 飘窗' },
       { id: 'hallway', name: '过道', area: '3.6㎡', gift: '套内', tagCls: '', cx: 9.6, cz: 6.72, note: '动静分区过道，串联双卧与客卫' },
-      { id: 'bed2', name: '次卧 2', area: '9.1㎡', gift: '含2.1㎡飘窗', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向次卧，南向带 2.1㎡ 观景飘窗' },
+      { id: 'bed2', name: '南向电竞书房 (次卧2)', area: '9.1㎡', gift: '含2.1㎡飘窗', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向电竞书房（双屏RGB电竞桌 + 侧透主机 + 1.2m休闲小床 + 玻璃手办书柜 + 全区地毯）' },
       { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，享 2.7㎡ 大飘窗与独立主卫' }
     ];
 
@@ -1157,45 +1803,61 @@
     function buildFurniture(mats) {
       const g = new THREE.Group();
 
-      // 1) 客厅沙发区 (东侧摆沙发，西墙挂电视)
-      addBox(g, 7.15, 8.1, 7.95, 10.7, 0.02, 0.42, mats.fabricWarm); // 沙发坐垫
-      addBox(g, 7.75, 8.1, 7.98, 10.7, 0.42, 0.80, mats.fabricWarm); // 靠背
-      addBox(g, 6.20, 8.1, 7.15, 8.85, 0.02, 0.42, mats.fabricWarm); // 贵妃榻
-      addBox(g, 5.45, 9.0, 6.45, 9.9, 0.02, 0.36, mats.furnitureWood); // 茶几
-      addBox(g, 3.45, 8.2, 3.88, 10.6, 0.02, 0.48, mats.furnitureWood); // 电视柜
-      addBox(g, 3.42, 8.75, 3.47, 10.15, 0.72, 1.52, mats.furnitureAccent); // 大屏电视
+      // 1) 客厅沙发区 (现代意式浅色奶油风：2.6x3.4m 编织大地毯 + 3.0m 云朵贵妃沙发 + 子母岩板圆茶几 + 悬空暖光电视柜 + 玻璃高柜)
+      addBox(g, 4.85, 7.70, 7.65, 11.15, 0.015, 0.026, mats.rugWarm, false, true);
+      addModernCloudSofa(g, 7.45, 9.35, mats);
+      // 客厅沙发背景墙 (东墙 X=8.01) 双联莫兰迪暖色艺术挂画
+      addFramedArt(g, 8.01, 1.72, 8.85, 0.72, 0.92, -Math.PI / 2, 'warmAbstract', mats);
+      addFramedArt(g, 8.01, 1.72, 9.85, 0.72, 0.92, -Math.PI / 2, 'sunset', mats);
 
-      // 2) 餐厅区 (客厅北端：实景同款 1.4m 岩板圆桌 + 6把环绕餐椅)
-      const dtX = px(5.70), dtZ = pz(5.65);
-      const dtTop = new THREE.Mesh(new THREE.CylinderGeometry(0.70, 0.70, 0.045, 32), mats.sillStone);
-      dtTop.position.set(dtX, 0.74, dtZ);
-      dtTop.castShadow = true;
-      dtTop.receiveShadow = true;
-      g.add(dtTop);
-      const dtPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.70, 24), mats.fabricWarm);
-      dtPedestal.position.set(dtX, 0.37, dtZ);
-      dtPedestal.castShadow = true;
-      g.add(dtPedestal);
-      const dtVase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.14, 16), mats.furnitureMain);
-      dtVase.position.set(dtX, 0.83, dtZ);
-      g.add(dtVase);
-      for (let i = 0; i < 6; i++) {
-        const ang = (i * Math.PI) / 3 + Math.PI / 6;
-        const chairG = new THREE.Group();
-        chairG.position.set(dtX + Math.cos(ang) * 0.88, 0, dtZ + Math.sin(ang) * 0.88);
-        chairG.rotation.y = -ang + Math.PI / 2;
-        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.36), mats.furnitureWood);
-        legs.position.y = 0.22;
-        legs.castShadow = true;
-        const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.06, 16), mats.furnitureMain);
-        seat.position.y = 0.44;
-        seat.castShadow = true;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.06), mats.fabricWarm);
-        back.position.set(0, 0.63, 0.18);
-        back.castShadow = true;
-        chairG.add(legs, seat, back);
-        g.add(chairG);
-      }
+      addModernCoffeeTables(g, 5.75, 9.45, mats);
+      placeRealFurniture(g, './models/ceramic_vase_01/ceramic_vase_01_1k.gltf', {
+        x: 5.75, z: 9.53, y: 0.36, targetW: 0.16, targetD: 0.16, targetH: 0.24, modernPot: true
+      });
+
+      // 客厅南侧现代浅色休闲单椅 + 奶白极简大绿植 + 暖光落地灯
+      placeRealFurniture(g, './models/mid_century_lounge_chair/mid_century_lounge_chair_1k.gltf', {
+        x: 6.15, z: 10.72, y: 0.026, targetW: 0.80, targetD: 0.80, targetH: 0.76, rotY: Math.PI * 0.78,
+        tintHex: 0xfff8f0, liftEmissive: 0x5c5246, liftIntensity: 0.36
+      });
+      placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
+        x: 4.35, z: 11.10, y: 0.02, targetW: 0.70, targetD: 0.70, targetH: 1.38, modernPot: true
+      });
+
+      // 客厅南侧现代香槟金暖光落地灯 (X: 7.58, Z: 10.95)
+      const flBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 18), mats.champagneGold);
+      flBase.position.set(px(7.58), 0.04, pz(10.95));
+      const flPole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 1.55, 10), mats.champagneGold);
+      flPole.position.set(px(7.58), 0.80, pz(10.95));
+      const flShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.24, 18), mats.warmGlow);
+      flShade.position.set(px(7.58), 1.58, pz(10.95));
+      g.add(flBase, flPole, flShade);
+
+      // 西墙现代浅色悬空一字电视矮柜 (带底灯带) + 南端通顶玻璃展示高柜
+      addModernTvUnit(g, 3.62, 7.65, 10.42, mats);
+      addGlassWardrobe(g, 3.40, 10.50, 3.86, 11.34, 2.52, '+x', mats, { doors: 2 });
+      addBox(g, 3.42, 8.38, 3.47, 9.88, 0.80, 1.62, mats.furnitureAccent); // 85寸极简大屏电视
+
+      // 2) 餐厅区 (1.4m 白色岩板圆餐桌 + 6把奶油弧背极简餐椅 + 圆形编织地毯 + 奶白花瓶 + 现代吊灯 + 挂画)
+      const dtX = 5.70, dtZ = 5.65;
+      const diningRug = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.01, 40), mats.rugWarm);
+      diningRug.position.set(px(dtX), 0.02, pz(dtZ));
+      diningRug.receiveShadow = true;
+      g.add(diningRug);
+      addModernDiningSet(g, dtX, dtZ, mats);
+      placeRealFurniture(g, './models/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf', {
+        x: dtX, z: dtZ, y: 2.15, targetW: 0.65, targetD: 0.65, targetH: 0.65, tintHex: 0xfffaf2, liftEmissive: 0x554c40, liftIntensity: 0.35
+      });
+      placeRealFurniture(g, './models/ceramic_vase_01/ceramic_vase_01_1k.gltf', {
+        x: dtX, z: dtZ, y: 0.77, targetW: 0.15, targetD: 0.15, targetH: 0.24, modernPot: true
+      });
+      addFramedArt(g, 3.39, 1.68, 6.00, 0.55, 0.72, Math.PI / 2, 'botanical', mats);
+
+      // 独立入户前室温馨入户地毯 + 奶白极简盆栽
+      addBox(g, 3.15, 2.30, 4.75, 3.55, 0.016, 0.026, mats.rugWarm, false, true);
+      placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+        x: 2.65, z: 0.15, y: 0.54, targetW: 0.36, targetD: 0.36, targetH: 0.45, modernPot: true
+      });
 
       // 2b) 餐厅东墙：实景同款嵌入式隐藏冰箱 + 餐边酒柜 (X: 7.44..8.04, Z: 3.86..5.98)
       // 北半段：通顶隐藏式双门冰箱高柜 (Z: 3.86..4.74)
@@ -1278,28 +1940,105 @@
       addBox(g, 7.34, 0.20, 7.90, 0.85, 0.02, 0.82, mats.furnitureMain);
       addBox(g, 7.32, 0.20, 7.90, 0.85, 0.82, 0.86, mats.sillStone);
 
-      // 6) 主卧 (1.8x2.0m 大床, 床头靠东外墙, 衣柜沿西墙南侧靠墙摆放、彻底避让主卧门与主卫门)
-      addBox(g, 12.56, 8.20, 14.52, 10.00, 0.02, 0.42, mats.fabricWarm);
-      addBox(g, 14.37, 8.15, 14.54, 10.05, 0.42, 1.05, mats.fabricAccent);
-      addBox(g, 12.66, 8.35, 13.66, 9.85, 0.42, 0.48, mats.furnitureMain); // 被褥
-      addBox(g, 14.07, 7.60, 14.52, 8.10, 0.02, 0.48, mats.furnitureWood); // 床头柜
-      addBox(g, 14.07, 10.10, 14.52, 10.60, 0.02, 0.48, mats.furnitureWood);
-      addBox(g, 11.18, 7.45, 11.78, 10.35, 0.02, 2.45, mats.furnitureMain); // 主卧大衣柜（避开 Z=6.25..7.15 主卧门）
+      // 6) 主卧 (现代意式奶油风：悬浮软包大床 + 编织大地毯 + 羊羔绒床尾凳 + 双圆角床头柜/蘑菇台灯 + 3.4m玻璃门大衣柜 + LED圆镜梳妆台 + 双联挂画 + 奶白盆绿植)
+      addBox(g, 12.05, 7.65, 14.55, 10.60, 0.015, 0.025, mats.rugWarm, false, true);
+      addModernBed(g, 13.50, 9.10, 1.85, 2.02, -Math.PI / 2, mats);
+      // 奶油羊羔绒圆角床尾凳
+      const mBench = makeBevelBox(0.46, 0.36, 1.28, 0.05, mats.fabricWarm);
+      mBench.position.set(px(12.22), 0.24, pz(9.10));
+      g.add(mBench);
+      // 主卧床头背景墙双联现代艺术挂画 (东墙 X=14.48)
+      addFramedArt(g, 14.48, 1.82, 8.65, 0.56, 0.72, -Math.PI / 2, 'warmAbstract', mats);
+      addFramedArt(g, 14.48, 1.82, 9.55, 0.56, 0.72, -Math.PI / 2, 'sunset', mats);
 
-      // 7) 次卧 1 (1.5x2.0m 床 + 衣柜)
-      addBox(g, 0.25, 8.35, 2.25, 9.85, 0.02, 0.42, mats.fabricWarm);
-      addBox(g, 0.22, 8.30, 0.36, 9.90, 0.42, 1.00, mats.fabricAccent);
-      addBox(g, 1.30, 6.20, 2.95, 6.80, 0.02, 2.40, mats.furnitureMain); // 衣柜
+      addModernNightstand(g, 14.28, 7.82, -Math.PI / 2, mats, true);
+      addModernNightstand(g, 14.28, 10.38, -Math.PI / 2, mats, true);
+      // 主卧西墙 3.4m 高定浅色玻璃门通顶大衣柜 (带香槟金边框+柜内挂衣+暖光灯带)
+      addGlassWardrobe(g, 11.18, 7.45, 11.78, 10.85, 2.52, '+x', mats, { doors: 6 });
+      // 靠南窗极简悬浮梳妆台 + LED 发光圆镜 + 羊羔绒圆凳
+      addModernVanity(g, 11.46, 11.42, mats);
+      placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
+        x: 14.12, z: 11.65, y: 0.02, targetW: 0.65, targetD: 0.65, targetH: 1.25, modernPot: true
+      });
 
-      // 8) 次卧 2 (1.5x2.0m 床 + 书桌)
-      addBox(g, 9.35, 8.40, 10.95, 10.40, 0.02, 0.42, mats.fabricWarm);
-      addBox(g, 9.30, 10.30, 11.00, 10.50, 0.42, 0.98, mats.fabricAccent);
-      addBox(g, 8.20, 9.10, 8.75, 10.45, 0.72, 0.76, mats.furnitureWood); // 书桌
+      // 7) 次卧 1 (老人房：现代意式软包双人床 + 编织床底地毯 + 圆角床头柜/蘑菇灯 + 奶白盆绿植 + 植物挂画 + 西侧凹墙平行 1.54m 玻璃门衣柜)
+      addBox(g, 0.22, 7.95, 2.45, 10.35, 0.015, 0.025, mats.rugSoft, false, true);
+      addModernBed(g, 1.22, 9.15, 1.56, 2.00, Math.PI / 2, mats, { throwMat: mats.rugSoft });
+      addFramedArt(g, 0.22, 1.78, 9.15, 0.72, 0.86, Math.PI / 2, 'botanical', mats);
+      addModernNightstand(g, 0.45, 8.02, Math.PI / 2, mats, true);
+      placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+        x: 2.85, z: 10.85, y: 0.02, targetW: 0.45, targetD: 0.45, targetH: 0.65, modernPot: true
+      });
+      addGlassWardrobe(g, 1.30, 6.18, 1.88, 7.72, 2.50, '+x', mats, { doors: 3 });
 
-      // 9) 次卧 3 (靠东摆放床位，靠西摆放书桌，让出北向落地窗全景视野)
-      addBox(g, 11.20, 3.15, 12.90, 4.75, 0.02, 0.42, mats.fabricWarm);
-      addBox(g, 12.76, 3.10, 12.92, 4.80, 0.42, 0.98, mats.fabricAccent);
-      addBox(g, 10.00, 4.55, 10.58, 5.75, 0.72, 0.76, mats.furnitureWood); // 靠西墙书桌
+      // 8) 次卧 2 -> 南向现代白桌搭电竞书房 (极简浅白电竞桌 + RGB 双屏/侧透主机/六边形量子灯 + 现代 1.2m 悬浮小床 + 青光玻璃手办柜 + 全区几何地毯)
+      addBox(g, 8.50, 7.90, 10.80, 11.05, 0.015, 0.025, mats.rugGaming, false, true);
+
+      // 西墙现代清爽白桌搭电竞战区
+      addModernDesk(g, 8.55, 8.95, 1.72, 0.72, Math.PI / 2, mats);
+      addBox(g, 8.32, 8.48, 8.80, 9.38, 0.755, 0.765, mats.frame); // 大号电竞鼠标垫
+      addBox(g, 8.48, 8.65, 8.64, 9.15, 0.765, 0.79, mats.rgbCyan, false, false); // RGB 键盘
+      addBox(g, 8.52, 9.22, 8.62, 9.30, 0.765, 0.79, mats.rgbPurple, false, false); // RGB 鼠标
+      // 34寸曲面带鱼屏 + 左侧竖屏副屏 + 桌背青紫 RGB 氛围灯带
+      addBox(g, 8.24, 8.58, 8.28, 9.36, 0.86, 1.24, mats.frame);
+      addBox(g, 8.28, 8.60, 8.295, 9.34, 0.88, 1.22, mats.rgbCyan, false, false);
+      addBox(g, 8.28, 8.20, 8.32, 8.50, 0.84, 1.32, mats.frame);
+      addBox(g, 8.32, 8.22, 8.335, 8.48, 0.86, 1.30, mats.rgbPurple, false, false);
+      addBox(g, 8.17, 8.10, 8.20, 9.80, 0.72, 0.76, mats.rgbPurple, false, false);
+      // 白色侧透玻璃 RGB 海景房主机
+      addBox(g, 8.25, 9.48, 8.70, 9.74, 0.755, 1.22, mats.furnitureMain);
+      addBox(g, 8.28, 9.47, 8.68, 9.485, 0.78, 1.18, mats.glass, false, false);
+      [0.88, 1.00, 1.12].forEach((fy, idx) => {
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
+        fan.rotation.x = Math.PI / 2;
+        fan.position.set(px(8.56), fy, pz(9.49));
+        g.add(fan);
+      });
+      // 现代浅灰白扶手电竞椅 + 机械臂台灯
+      placeRealFurniture(g, './models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf', {
+        x: 9.20, z: 8.95, y: 0.025, targetW: 0.66, targetD: 0.66, targetH: 0.90, rotY: -Math.PI / 2,
+        tintHex: 0xf8fafc, liftEmissive: 0x475569, liftIntensity: 0.30
+      });
+      placeRealFurniture(g, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
+        x: 8.36, z: 8.18, y: 0.76, targetW: 0.34, targetD: 0.34, targetH: 0.46, rotY: Math.PI / 4, tintHex: 0xffffff
+      });
+      // 西墙上方：赛博霓虹挂画 + 六边形 RGB 量子墙灯
+      addFramedArt(g, 8.18, 1.82, 8.60, 0.56, 0.72, Math.PI / 2, 'cyber', mats);
+      [[9.20, 1.72], [9.42, 1.84], [9.42, 1.58], [9.64, 1.72], [9.64, 1.98]].forEach(([hz, hy], idx) => {
+        const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 6), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
+        hex.rotation.z = Math.PI / 2;
+        hex.position.set(px(8.18), hy, pz(hz));
+        g.add(hex);
+      });
+
+      // 东墙北段：紧贴东墙的浅色玻璃门手办/书柜 (带赛博青光灯带)
+      addGlassWardrobe(g, 10.58, 7.55, 11.04, 9.00, 2.45, '-x', mats, { doors: 3, rgbAccent: true });
+
+      // 东墙南段：现代浅色 1.22m 悬浮休闲小床 (带床底青光微氛围 + 现代浅灰床品)
+      addModernBed(g, 10.36, 10.12, 1.22, 1.92, Math.PI, mats, { quiltMat: mats.furnitureMain, throwMat: mats.rugGaming, rgbUnder: true });
+      // 南窗西角：极简圆边几 + 奶白盆绿植
+      const stTop = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 22), mats.sillStone);
+      stTop.position.set(px(8.48), 0.52, pz(10.75));
+      const stLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 0.50, 16), mats.champagneGold);
+      stLeg.position.set(px(8.48), 0.26, pz(10.75));
+      g.add(stTop, stLeg);
+      placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+        x: 8.48, z: 10.75, y: 0.54, targetW: 0.34, targetD: 0.34, targetH: 0.42, modernPot: true
+      });
+
+      // 9) 次卧 3 (浅色现代客房：编织地毯 + 意式软包双人床 + 圆角床头柜/蘑菇灯 + 1.4m 玻璃门衣柜 + 挂画 + 极简浅白书桌椅)
+      addBox(g, 10.85, 2.68, 12.92, 4.55, 0.015, 0.025, mats.rugWarm, false, true);
+      addModernBed(g, 11.95, 3.65, 1.50, 1.96, -Math.PI / 2, mats);
+      addFramedArt(g, 12.92, 1.78, 3.65, 0.66, 0.80, -Math.PI / 2, 'sunset', mats);
+      addModernNightstand(g, 12.68, 2.75, -Math.PI / 2, mats, true);
+      addGlassWardrobe(g, 12.34, 4.60, 12.94, 6.00, 2.48, '-x', mats, { doors: 3 });
+      addModernDesk(g, 10.30, 5.10, 1.24, 0.60, Math.PI / 2, mats);
+      // 极简奶白小书椅
+      const ch3Seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.06, 18), mats.fabricWarm);
+      ch3Seat.position.set(px(10.82), 0.45, pz(5.10));
+      const ch3Leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.16, 0.43, 12), mats.champagneGold);
+      ch3Leg.position.set(px(10.82), 0.22, pz(5.10));
+      g.add(ch3Seat, ch3Leg);
 
       // 10) 主卫 & 客卫洁具 (一字型推拉玻璃移门淋浴房)
       const addSlidingShower = (x1, x2, zLine, showerSideX) => {
@@ -1339,31 +2078,95 @@
       addBox(g, 14.02, 4.88, 14.48, 5.30, 0.02, 0.42, mats.furnitureMain); // 马桶座
       addBox(g, 14.32, 4.88, 14.50, 5.30, 0.42, 0.78, mats.furnitureMain); // 水箱
 
-      // 11) 9.8㎡ 四代挑空露台绿植与户外休闲区
-      addBox(g, 0.15, 13.30, 1.35, 13.85, 0.02, 0.45, mats.furnitureWood); // 种植花池
-      [0.45, 0.85, 1.15].forEach((tx, idx) => {
-        const bush = new THREE.Mesh(new THREE.SphereGeometry(0.28 + idx * 0.04, 12, 10), mats.plant);
-        bush.position.set(px(tx), 0.72, pz(13.58));
-        bush.castShadow = true;
-        g.add(bush);
+      // 11) 9.8㎡ 四代挑空露台 -> 年轻态「都市微醺观景吧台 + 户外懒人 Lounge」(去繁就简，告别花坛堆砌)
+      // 露台 Lounge 极简户外编织地毯
+      addBox(g, 0.28, 11.75, 2.05, 13.55, 0.021, 0.030, mats.rugWarm, false, true);
+
+      // A) 西侧低趴奶油防水模块懒人双人沙发 (X: 0.24..1.06, Z: 11.82..13.28，背靠西侧隐私隔断面向东)
+      const loungeSeat1 = makeBevelBox(0.78, 0.26, 0.68, 0.06, mats.fabricWarm);
+      loungeSeat1.position.set(px(0.66), 0.16, pz(12.18));
+      const loungeSeat2 = makeBevelBox(0.78, 0.26, 0.68, 0.06, mats.fabricWarm);
+      loungeSeat2.position.set(px(0.66), 0.16, pz(12.90));
+      const loungeBack1 = makeBevelBox(0.22, 0.42, 0.66, 0.06, mats.fabricWarm);
+      loungeBack1.position.set(px(0.35), 0.42, pz(12.18));
+      loungeBack1.rotation.z = 0.10;
+      const loungeBack2 = makeBevelBox(0.22, 0.42, 0.66, 0.06, mats.fabricWarm);
+      loungeBack2.position.set(px(0.35), 0.42, pz(12.90));
+      loungeBack2.rotation.z = 0.10;
+      const lPillow1 = makeBevelBox(0.14, 0.30, 0.32, 0.04, mats.fabricAccent);
+      lPillow1.position.set(px(0.50), 0.40, pz(12.15));
+      lPillow1.rotation.z = -0.22;
+      const lPillow2 = makeBevelBox(0.14, 0.30, 0.32, 0.04, mats.furnitureMain);
+      lPillow2.position.set(px(0.50), 0.40, pz(12.92));
+      lPillow2.rotation.z = -0.22;
+      g.add(loungeSeat1, loungeSeat2, loungeBack1, loungeBack2, lPillow1, lPillow2);
+
+      // 焦糖暖杏懒人豆袋沙发 (Beanbag，斜放于南侧，年轻松弛感)
+      const beanBag = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 16), mats.fabricAccent);
+      beanBag.scale.set(1.05, 0.68, 1.05);
+      beanBag.position.set(px(0.85), 0.24, pz(13.52));
+      beanBag.castShadow = true; beanBag.receiveShadow = true;
+      g.add(beanBag);
+
+      // B) 极简微水泥圆墩电子篝火/氛围壁炉茶几 (中间内凹琥珀暖火光环)
+      const firePitBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.30, 28), mats.furnitureMain);
+      firePitBody.position.set(px(1.52), 0.17, pz(12.55));
+      firePitBody.castShadow = true; firePitBody.receiveShadow = true;
+      const fireBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.03, 24), mats.frame);
+      fireBowl.position.set(px(1.52), 0.32, pz(12.55));
+      const fireGlow = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.028, 12, 24), mats.warmGlow);
+      fireGlow.rotation.x = Math.PI / 2;
+      fireGlow.position.set(px(1.52), 0.345, pz(12.55));
+      const fireGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 24, 1, true), mats.glass);
+      fireGlass.position.set(px(1.52), 0.38, pz(12.55));
+      g.add(firePitBody, fireBowl, fireGlow, fireGlass);
+
+      // C) 南侧临窗空中微醺观景高脚吧台 + 2把极简高脚吧台凳 (面朝南向挑空城市视野)
+      const barTop = makeBevelBox(1.22, 0.045, 0.36, 0.015, mats.sillStone);
+      barTop.position.set(px(2.16), 0.98, pz(13.68));
+      const barLegL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.96, 0.32), mats.champagneGold);
+      barLegL.position.set(px(1.60), 0.49, pz(13.68));
+      const barLegR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.96, 0.32), mats.champagneGold);
+      barLegR.position.set(px(2.72), 0.49, pz(13.68));
+      // 吧台下沿隐藏式连续暖光线性灯带 + 护栏脚边氛围洗墙灯带 (取代老式灯泡串)
+      addBox(g, 1.62, 13.64, 2.70, 13.70, 0.935, 0.955, mats.warmGlow, false, false);
+      addBox(g, 0.12, 13.88, 2.62, 13.91, 0.155, 0.175, mats.warmGlow, false, false);
+      // 吧台桌面便携蘑菇氛围小灯 + 对饮酒杯
+      const miniLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.11, 12), mats.champagneGold);
+      miniLampStem.position.set(px(2.48), 1.055, pz(13.68));
+      const miniLampTop = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.warmGlow);
+      miniLampTop.position.set(px(2.48), 1.10, pz(13.68));
+      g.add(barTop, barLegL, barLegR, miniLampStem, miniLampTop);
+
+      [1.88, 2.38].forEach(bx => {
+        const stoolG = new THREE.Group();
+        stoolG.position.set(px(bx), 0.02, pz(13.26));
+        const sSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.06, 20), mats.fabricWarm);
+        sSeat.position.y = 0.68; sSeat.castShadow = true;
+        const sRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.008, 8, 20), mats.champagneGold);
+        sRing.rotation.x = Math.PI / 2; sRing.position.y = 0.26;
+        [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.008, 0.66, 8), mats.champagneGold);
+          leg.position.set(lx, 0.33, lz);
+          stoolG.add(leg);
+        });
+        stoolG.add(sSeat, sRing);
+        g.add(stoolG);
       });
-      // 小乔木景观
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.4, 8), mats.furnitureWood);
-      trunk.position.set(px(2.65), 0.72, pz(13.35));
-      trunk.castShadow = true;
-      g.add(trunk);
-      const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), mats.plant);
-      canopy.position.set(px(2.65), 1.65, pz(13.35));
-      canopy.castShadow = true;
-      g.add(canopy);
-      // 户外圆桌 + 双椅
-      const pTable = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 20), mats.furnitureWood);
-      pTable.position.set(px(1.55), 0.72, pz(12.60));
-      pTable.castShadow = true;
-      g.add(pTable);
-      const pLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.18, 0.70, 12), mats.frame);
-      pLeg.position.set(px(1.55), 0.36, pz(12.60));
-      g.add(pLeg);
+
+      // D) 北侧东角：户外迷你精酿冰吧 / 咖啡水吧柜 (带微青冰爽内光玻璃门)
+      const miniBarBody = makeBevelBox(0.86, 0.80, 0.44, 0.025, mats.furnitureMain);
+      miniBarBody.position.set(px(2.76), 0.42, pz(11.76));
+      const miniBarTop = makeBevelBox(0.88, 0.035, 0.46, 0.012, mats.sillStone);
+      miniBarTop.position.set(px(2.76), 0.835, pz(11.76));
+      addBox(g, 2.42, 11.97, 2.74, 11.99, 0.12, 0.76, mats.glass, false, false); // 冰吧透明玻璃门
+      addBox(g, 2.45, 11.93, 2.71, 11.96, 0.70, 0.73, mats.rgbCyan, false, false); // 冰吧微青冷光灯
+      g.add(miniBarBody, miniBarTop);
+
+      // E) 全露台仅点缀 1 盆干净利落的现代奶白磨砂盆绿植 (东侧靠墙，绝不杂乱)
+      placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
+        x: 2.92, z: 12.42, y: 0.02, targetW: 0.56, targetD: 0.56, targetH: 1.12, modernPot: true
+      });
 
       return g;
     }
