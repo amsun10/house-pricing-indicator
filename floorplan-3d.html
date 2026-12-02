@@ -2289,10 +2289,50 @@
           color: isBP ? 0x38bdf8 : (isClay ? 0xcbd5e1 : 0x64748b),
           roughness: 0.8
         }),
-        woodFloor: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x1e293b : (isClay ? 0xf1f5f9 : 0xc89d6c),
-          roughness: 0.55
-        }),
+        woodFloor: (() => {
+          if (isBP || isClay) {
+            return new THREE.MeshStandardMaterial({
+              color: isBP ? 0x1e293b : 0xf1f5f9,
+              roughness: 0.55
+            });
+          }
+          const c = document.createElement('canvas');
+          c.width = 512; c.height = 512;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#cfab80';
+          ctx.fillRect(0, 0, 512, 512);
+          const rows = 4;
+          const rowH = 512 / rows;
+          const plankPalette = ['#d2af85', '#cca77c', '#d5b38a', '#cea97e'];
+          for (let r = 0; r < rows; r++) {
+            const y = r * rowH;
+            const splitX = ((r * 197 + 120) % 280) + 110;
+            [[0, splitX], [splitX, 512]].forEach(([xStart, xEnd], ci) => {
+              ctx.fillStyle = plankPalette[(r + ci) % plankPalette.length];
+              ctx.fillRect(xStart, y, xEnd - xStart, rowH);
+              // 极细微的直顺浅木纤维，不画弯曲线条
+              for (let s = 0; s < 14; s++) {
+                const sy = y + ((s * 37 + ci * 13) % (rowH - 8)) + 4;
+                ctx.fillStyle = s % 2 === 0 ? 'rgba(255, 246, 232, 0.06)' : 'rgba(135, 96, 56, 0.055)';
+                ctx.fillRect(xStart + 3, sy, Math.max(8, xEnd - xStart - 6), 1.5);
+              }
+            });
+            // 极细浅橡木企口缝线
+            ctx.fillStyle = 'rgba(128, 92, 56, 0.16)';
+            ctx.fillRect(0, y, 512, 1);
+            ctx.fillRect(splitX, y, 1, rowH);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(3, 3);
+          return new THREE.MeshStandardMaterial({
+            map: tex,
+            color: 0xffffff,
+            roughness: 0.54,
+            metalness: 0.02
+          });
+        })(),
         tileFloor: new THREE.MeshStandardMaterial({
           color: isBP ? 0x1e293b : (isClay ? 0xe2e8f0 : 0xe5e7eb),
           roughness: 0.35
@@ -2306,8 +2346,8 @@
           roughness: 0.68
         }),
         foyerTile: new THREE.MeshStandardMaterial({
-          color: isBP ? 0x1e293b : (isClay ? 0xe2e8f0 : 0x94a3b8),
-          roughness: 0.4
+          color: isBP ? 0x1e293b : (isClay ? 0xe2e8f0 : 0xe5e7eb),
+          roughness: 0.35
         }),
         glass: new THREE.MeshPhysicalMaterial({
           color: isBP ? 0x38bdf8 : 0xbae6fd,
@@ -3105,195 +3145,232 @@
       const elevL = addBox(g, 2.29, 0.50, 2.315, 1.045, 0.01, 2.20, mats.furnitureAccent); // 左电梯门扇
       const elevR = addBox(g, 2.29, 1.055, 2.315, 1.60, 0.01, 2.20, mats.furnitureAccent); // 右电梯门扇
 
-      // 电梯门扇纯白日漫/游戏镂空贴纸装饰 (高达 / 龙珠 / 马里奥 / 精灵球，随电梯对开门同步滑动开合)
+      // 电梯门扇：比卡丘 (Let's Go Pikachu!) 整门高清定制贴膜 (分左右两扇随电梯对开门同步滑动开合)
       (() => {
         const isBP = STATE.style === 'blueprint';
-        const makeWhiteDecalMat = (drawFn) => {
-          const c = document.createElement('canvas');
-          c.width = 256; c.height = 256;
-          const ctx = c.getContext('2d');
-          drawFn(ctx);
-          const tex = new THREE.CanvasTexture(c);
+        const fullW = 640, fullH = 1280;
+        const c = document.createElement('canvas');
+        c.width = fullW; c.height = fullH;
+        const ctx = c.getContext('2d');
+
+        // 1) 暖阳明黄底色 + 奶油白波点背景
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, fullH);
+        bgGrad.addColorStop(0, '#fef08a');
+        bgGrad.addColorStop(0.55, '#fde047');
+        bgGrad.addColorStop(1, '#facc15');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, fullW, fullH);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        const dotR = 26, stepX = 96, stepY = 96;
+        for (let row = 0; row * stepY < fullH + stepY; row++) {
+          const xOff = (row % 2) * (stepX / 2);
+          for (let col = -1; col * stepX < fullW + stepX; col++) {
+            ctx.beginPath();
+            ctx.arc(col * stepX + xOff, row * stepY, dotR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 2) 上方 "Let's Go Pikachu!" 趣味标题
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold italic 44px "Comic Sans MS", "Trebuchet MS", sans-serif';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText("Let's Go", fullW * 0.5, 255);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText("Let's Go", fullW * 0.5, 255);
+
+        ctx.font = '900 84px "Trebuchet MS", "Arial Black", sans-serif';
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#1e293b';
+        ctx.strokeText('Pikachu!', fullW * 0.5, 345);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('Pikachu!', fullW * 0.5, 345);
+        ctx.restore();
+
+        // 3) 居中坐姿萌趣比卡丘插画 (横跨两扇门中缝)
+        const cx = fullW * 0.47, cy = 835;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const outline = '#1e1b18';
+        const pikaYellow = '#ffd60a';
+
+        // 闪电尾巴 (向右侧伸出)
+        ctx.beginPath();
+        ctx.moveTo(cx + 95, cy + 250);
+        ctx.lineTo(cx + 185, cy + 160);
+        ctx.lineTo(cx + 150, cy + 145);
+        ctx.lineTo(cx + 255, cy + 35);
+        ctx.lineTo(cx + 210, cy - 20);
+        ctx.lineTo(cx + 305, cy - 115);
+        ctx.lineTo(cx + 265, cy - 150);
+        ctx.lineTo(cx + 155, cy - 35);
+        ctx.lineTo(cx + 185, cy + 15);
+        ctx.lineTo(cx + 100, cy + 115);
+        ctx.lineTo(cx + 135, cy + 135);
+        ctx.lineTo(cx + 75, cy + 210);
+        ctx.closePath();
+        ctx.fillStyle = pikaYellow;
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = outline;
+        ctx.stroke();
+
+        // 身体轮廓 (坐姿圆润小身子)
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 165, 138, 175, 0, 0, Math.PI * 2);
+        ctx.fillStyle = pikaYellow;
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = outline;
+        ctx.stroke();
+
+        // 双脚丫
+        [[-72, 322, -0.22], [72, 322, 0.22]].forEach(([fx, fy, rot]) => {
+          ctx.save();
+          ctx.translate(cx + fx, cy + fy);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 48, 22, 0, 0, Math.PI * 2);
+          ctx.fillStyle = pikaYellow;
+          ctx.fill();
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 9;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 左耳 (竖起) + 右耳 (微倾) + 标志性黑耳尖
+        const drawEar = (ex, ey, angle) => {
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.moveTo(-30, 10);
+          ctx.quadraticCurveTo(-36, -110, 0, -195);
+          ctx.quadraticCurveTo(36, -110, 30, 10);
+          ctx.closePath();
+          ctx.fillStyle = pikaYellow;
+          ctx.fill();
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = outline;
+          ctx.stroke();
+          ctx.save();
+          ctx.clip();
+          ctx.beginPath();
+          ctx.rect(-50, -210, 100, 78);
+          ctx.fillStyle = outline;
+          ctx.fill();
+          ctx.restore();
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawEar(cx - 72, cy - 110, -0.26);
+        drawEar(cx + 88, cy - 95, 0.68);
+
+        // 圆润头部
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 20, 145, 130, 0, 0, Math.PI * 2);
+        ctx.fillStyle = pikaYellow;
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = outline;
+        ctx.stroke();
+
+        // 两只小前爪自然搭在身前
+        [[-52, 130, 0.35], [52, 130, -0.35]].forEach(([pxOff, pyOff, rot]) => {
+          ctx.save();
+          ctx.translate(cx + pxOff, cy + pyOff);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 26, 56, 0, 0, Math.PI * 2);
+          ctx.fillStyle = pikaYellow;
+          ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.strokeStyle = outline;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 大眼睛 + 高光点
+        [-58, 58].forEach((ex) => {
+          ctx.beginPath();
+          ctx.arc(cx + ex, cy - 34, 24, 0, Math.PI * 2);
+          ctx.fillStyle = outline;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cx + ex - 7, cy - 42, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+        });
+
+        // 小鼻子
+        ctx.beginPath();
+        ctx.moveTo(cx - 9, cy - 8);
+        ctx.lineTo(cx + 9, cy - 8);
+        ctx.lineTo(cx, cy + 2);
+        ctx.closePath();
+        ctx.fillStyle = outline;
+        ctx.fill();
+
+        // 标志性大红脸颊
+        [-96, 96].forEach((rx) => {
+          ctx.beginPath();
+          ctx.arc(cx + rx, cy + 16, 30, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = outline;
+          ctx.stroke();
+        });
+
+        // 开心张嘴笑
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy + 16);
+        ctx.quadraticCurveTo(cx - 12, cy + 26, cx, cy + 14);
+        ctx.quadraticCurveTo(cx + 12, cy + 26, cx + 28, cy + 16);
+        ctx.quadraticCurveTo(cx + 22, cy + 68, cx, cy + 68);
+        ctx.quadraticCurveTo(cx - 22, cy + 68, cx - 28, cy + 16);
+        ctx.closePath();
+        ctx.fillStyle = '#b91c1c';
+        ctx.fill();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = outline;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 52, 17, 12, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#fb7185';
+        ctx.fill();
+
+        ctx.restore();
+
+        // 4) 切分为左右两半分别贴在 elevR (面向入户厅左侧) 与 elevL (面向入户厅右侧)
+        const addDoorWrap = (doorMesh, srcX) => {
+          const halfC = document.createElement('canvas');
+          halfC.width = fullW / 2; halfC.height = fullH;
+          halfC.getContext('2d').drawImage(c, srcX, 0, fullW / 2, fullH, 0, 0, fullW / 2, fullH);
+          const tex = new THREE.CanvasTexture(halfC);
           tex.colorSpace = THREE.SRGBColorSpace;
-          return new THREE.MeshStandardMaterial({
+          const wrapMat = new THREE.MeshStandardMaterial({
             map: tex,
-            transparent: true,
-            alphaTest: 0.08,
-            opacity: isBP ? 0.55 : 0.96,
-            roughness: 0.34,
+            transparent: isBP,
+            opacity: isBP ? 0.55 : 1.0,
+            roughness: 0.36,
             metalness: 0.04,
             polygonOffset: true,
             polygonOffsetFactor: -2,
             polygonOffsetUnits: -2
           });
-        };
-
-        const addWhiteSticker = (doorMesh, w, h, ly, lz, rotZ, drawFn) => {
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), makeWhiteDecalMat(drawFn));
-          m.rotation.order = 'YXZ';
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.542, 2.185), wrapMat);
           m.rotation.y = Math.PI / 2;
-          m.rotation.z = rotZ;
-          m.position.set(0.0148, ly, lz);
+          m.position.set(0.0145, 0, 0);
           doorMesh.add(m);
         };
-
-        const cutStar = (ctx, cx, cy, spikes, outerR, innerR) => {
-          ctx.beginPath();
-          for (let i = 0; i < spikes * 2; i++) {
-            const r = i % 2 === 0 ? outerR : innerR;
-            const a = (i * Math.PI) / spikes - Math.PI / 2;
-            const x = cx + Math.cos(a) * r;
-            const y = cy + Math.sin(a) * r;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.closePath();
-          ctx.fill();
-        };
-
-        // 1) 左门上：纯白 高达 RX-78-2 V字天线头部镂空贴纸
-        addWhiteSticker(elevL, 0.30, 0.30, 0.44, 0.0, -0.04, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          // 头盔主体轮廓
-          ctx.beginPath();
-          ctx.moveTo(76, 108); ctx.lineTo(94, 72); ctx.lineTo(162, 72); ctx.lineTo(180, 108);
-          ctx.lineTo(184, 176); ctx.lineTo(164, 214); ctx.lineTo(146, 224);
-          ctx.lineTo(110, 224); ctx.lineTo(92, 214); ctx.lineTo(72, 176);
-          ctx.closePath(); ctx.fill();
-          // 顶部传感器冠
-          ctx.fillRect(114, 48, 28, 30);
-          // 标志性 V 字天线
-          ctx.beginPath();
-          ctx.moveTo(128, 86); ctx.lineTo(28, 32); ctx.lineTo(36, 48); ctx.lineTo(124, 102);
-          ctx.lineTo(132, 102); ctx.lineTo(220, 48); ctx.lineTo(228, 32); ctx.lineTo(128, 86);
-          ctx.closePath(); ctx.fill();
-          // 镂空面罩/双目/散热嘴缝
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          // 双目护目镜镂空槽
-          ctx.beginPath();
-          ctx.moveTo(88, 128); ctx.lineTo(122, 136); ctx.lineTo(120, 150); ctx.lineTo(90, 144);
-          ctx.closePath(); ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(168, 128); ctx.lineTo(134, 136); ctx.lineTo(136, 150); ctx.lineTo(166, 144);
-          ctx.closePath(); ctx.fill();
-          // 面部左右边框折线与双嘴缝
-          ctx.lineWidth = 6; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(92, 158); ctx.lineTo(96, 198); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(164, 158); ctx.lineTo(160, 198); ctx.stroke();
-          ctx.fillRect(114, 178, 28, 5);
-          ctx.fillRect(116, 192, 24, 5);
-          // V 领中央五边形宝石镂空
-          ctx.beginPath();
-          ctx.moveTo(128, 84); ctx.lineTo(138, 96); ctx.lineTo(134, 110); ctx.lineTo(122, 110); ctx.lineTo(118, 96);
-          ctx.closePath(); ctx.fill();
-          ctx.globalCompositeOperation = 'source-over';
-        });
-
-        // 2) 左门中下：纯白 龙珠四星龙珠 + 筋斗云镂空贴纸
-        addWhiteSticker(elevL, 0.28, 0.28, -0.18, 0.01, 0.05, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.arc(128, 108, 66, 0, Math.PI * 2); ctx.fill();
-          // 底部经典筋斗云剪影
-          [[68, 200, 26], [100, 190, 32], [136, 194, 30], [170, 198, 26], [198, 206, 20]].forEach(([x, y, r]) => {
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-          });
-          ctx.fillRect(68, 198, 128, 28);
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          // 4 颗五角星镂空
-          [[108, 88], [148, 88], [108, 126], [148, 126]].forEach(([sx, sy]) => {
-            cutStar(ctx, sx, sy, 5, 13, 5.5);
-          });
-          // 筋斗云分隔弧线
-          ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.arc(128, 108, 70, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-          ctx.globalCompositeOperation = 'source-over';
-        });
-
-        // 3) 左门左下：纯白 经典精灵球贴纸
-        addWhiteSticker(elevL, 0.16, 0.16, -0.62, -0.06, -0.12, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.arc(128, 128, 92, 0, Math.PI * 2); ctx.fill();
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          ctx.fillRect(30, 118, 196, 20);
-          ctx.beginPath(); ctx.arc(128, 128, 32, 0, Math.PI * 2); ctx.fill();
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.fillStyle = '#f8fafc';
-          ctx.beginPath(); ctx.arc(128, 128, 17, 0, Math.PI * 2); ctx.fill();
-        });
-
-        // 4) 右门上：纯白 龙珠悟空超级赛亚人侧脸剪影贴纸
-        addWhiteSticker(elevR, 0.30, 0.30, 0.42, 0.0, 0.05, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          // 经典刺猬张扬发冠 + 侧脸轮廓
-          ctx.beginPath();
-          ctx.moveTo(84, 194);
-          ctx.lineTo(66, 162); ctx.lineTo(34, 146); ctx.lineTo(66, 124);
-          ctx.lineTo(32, 88); ctx.lineTo(76, 86);
-          ctx.lineTo(62, 34); ctx.lineTo(112, 64);
-          ctx.lineTo(138, 24); ctx.lineTo(148, 70);
-          ctx.lineTo(192, 40); ctx.lineTo(176, 92);
-          ctx.lineTo(218, 98); ctx.lineTo(182, 130);
-          ctx.lineTo(194, 154); ctx.lineTo(174, 166);
-          ctx.lineTo(178, 184); ctx.lineTo(164, 206);
-          ctx.lineTo(126, 224); ctx.lineTo(84, 214);
-          ctx.closePath(); ctx.fill();
-          // 镂空眉眼与前额刘海分界线
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          ctx.lineWidth = 6; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(140, 126); ctx.lineTo(178, 140); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(154, 148); ctx.lineTo(174, 148); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(146, 184); ctx.lineTo(164, 182); ctx.stroke();
-          // 发丝分界线
-          ctx.beginPath(); ctx.moveTo(118, 120); ctx.lineTo(136, 96); ctx.stroke();
-          ctx.globalCompositeOperation = 'source-over';
-        });
-
-        // 5) 右门中下：纯白 超级马里奥 M 帽 + 蘑菇贴纸
-        addWhiteSticker(elevR, 0.27, 0.27, -0.18, -0.02, -0.06, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          // 经典马里奥帽子圆顶 + 帽檐
-          ctx.beginPath();
-          ctx.arc(128, 108, 74, Math.PI, 0);
-          ctx.lineTo(212, 126);
-          ctx.quadraticCurveTo(148, 146, 48, 122);
-          ctx.closePath(); ctx.fill();
-          // 下方经典蘑菇剪影
-          ctx.beginPath(); ctx.arc(128, 188, 42, Math.PI, 0); ctx.closePath(); ctx.fill();
-          ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(104, 188, 48, 36, 12) : ctx.fillRect(104, 188, 48, 36);
-          ctx.fill();
-          // 镂空：帽子中央圆徽章 + M 字母 + 蘑菇斑点与眼睛
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          ctx.beginPath(); ctx.arc(128, 78, 28, 0, Math.PI * 2); ctx.fill();
-          ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.arc(128, 120, 74, 1.05 * Math.PI, 1.95 * Math.PI); ctx.stroke();
-          ctx.beginPath(); ctx.arc(104, 172, 10, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(152, 172, 10, 0, Math.PI * 2); ctx.fill();
-          ctx.fillRect(117, 198, 6, 14);
-          ctx.fillRect(133, 198, 6, 14);
-          ctx.globalCompositeOperation = 'source-over';
-          // 徽章内白色粗体 M
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = 'bold 34px Arial, sans-serif';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('M', 128, 80);
-        });
-
-        // 6) 右门右上角：纯白 马里奥无敌星小贴纸
-        addWhiteSticker(elevR, 0.14, 0.14, 0.78, -0.11, 0.10, (ctx) => {
-          ctx.fillStyle = '#f8fafc';
-          cutStar(ctx, 128, 128, 5, 92, 46);
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = '#000';
-          ctx.fillRect(106, 104, 12, 34);
-          ctx.fillRect(138, 104, 12, 34);
-          ctx.globalCompositeOperation = 'source-over';
-        });
+        addDoorWrap(elevR, 0);
+        addDoorWrap(elevL, fullW / 2);
       })();
 
       registerDoor([elevL, elevR], {
@@ -3844,13 +3921,50 @@
         });
       }
 
+      const ctX = 5.75 + (isOpenStudy ? -0.22 : 0);
       placeRealFurniture(g, './models/coffee_table_round_01/coffee_table_round_01_1k.gltf', {
-        x: 5.75 + (isOpenStudy ? -0.22 : 0), z: 9.40, y: 0.026, targetW: 1.04, targetD: 1.04, targetH: 0.42,
+        x: ctX, z: 9.40, y: 0.026, targetW: 1.04, targetD: 1.04, targetH: 0.42,
         tintHex: 0xf8f6f2, liftEmissive: 0x3b352d, liftIntensity: 0.22
       });
+      // 茶几精细软装组合：花瓶 + 香槟金托盘 + 实景手冲咖啡壶(pour_over_coffee) + 精装艺术画册叠本 + 香薰蜡烛
       placeRealFurniture(g, './models/ceramic_vase_02/ceramic_vase_02_1k.gltf', {
-        x: 5.75 + (isOpenStudy ? -0.22 : 0), z: 9.44, y: 0.42, targetW: 0.16, targetD: 0.16, targetH: 0.24,
+        x: ctX - 0.16, z: 9.28, y: 0.445, targetW: 0.16, targetD: 0.16, targetH: 0.24,
         tintHex: 0xffffff, liftEmissive: 0x4b453d, liftIntensity: 0.24, collidable: false
+      });
+      const ctTray = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.012, 28), mats.champagneGold);
+      ctTray.position.set(px(ctX + 0.14), 0.451, pz(9.50));
+      ctTray.castShadow = true;
+      g.add(ctTray);
+      placeRealFurniture(g, './models/pour_over_coffee/pour_over_coffee_1k.gltf', {
+        x: ctX + 0.12, z: 9.46, y: 0.457, targetW: 0.18, targetD: 0.18, targetH: 0.20, rotY: 0.45,
+        tintHex: 0xfffaf3, liftEmissive: 0x3b2f23, liftIntensity: 0.18, collidable: false
+      });
+      // 两只精致白瓷咖啡杯碟 + 精装画册叠本
+      [[0.22, 9.57], [0.06, 9.58]].forEach(([ox, oz]) => {
+        const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.006, 16), mats.ceramic);
+        saucer.position.set(px(ctX + ox), 0.460, pz(oz));
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.017, 0.032, 16), mats.ceramic);
+        cup.position.set(px(ctX + ox), 0.478, pz(oz));
+        g.add(saucer, cup);
+      });
+      const artBook1 = makeBevelBox(0.24, 0.024, 0.30, 0.005, mats.fabricWarm);
+      artBook1.position.set(px(ctX - 0.18), 0.457, pz(9.58));
+      artBook1.rotation.y = 0.24;
+      const artBook2 = makeBevelBox(0.21, 0.020, 0.26, 0.005, mats.fabricAccent);
+      artBook2.position.set(px(ctX - 0.18), 0.479, pz(9.58));
+      artBook2.rotation.y = 0.36;
+      const candleJar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.030, 0.055, 16), mats.ceramic);
+      candleJar.position.set(px(ctX - 0.17), 0.515, pz(9.57));
+      g.add(artBook1, artBook2, candleJar);
+
+      // 主沙发北端精细实景边几 + 陶瓷花瓶 (X: 7.42+sofaShiftX, Z: 7.90)
+      placeRealFurniture(g, './models/side_table_01/side_table_01_1k.gltf', {
+        x: 7.42 + sofaShiftX, z: 7.90, y: 0.026, targetW: 0.46, targetD: 0.46, targetH: 0.52,
+        tintHex: 0xf7e7d4, liftEmissive: 0x3b2f23, liftIntensity: 0.22
+      });
+      placeRealFurniture(g, './models/ceramic_vase_01/ceramic_vase_01_1k.gltf', {
+        x: 7.42 + sofaShiftX, z: 7.90, y: 0.546, targetW: 0.15, targetD: 0.15, targetH: 0.24,
+        tintHex: 0xffffff, liftEmissive: 0x4b453d, liftIntensity: 0.22, collidable: false
       });
 
       // 客厅南侧现代绒面弧背休闲单椅 (朝西北正对茶几与电视墙，与主沙发同属意式轻奢色系)
@@ -3861,17 +3975,30 @@
       placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
         x: 4.35, z: 11.10, y: 0.02, targetW: 0.70, targetD: 0.70, targetH: 1.38, modernPot: true
       });
+      placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+        x: 7.56, z: 11.86, y: 0.02, targetW: 0.36, targetD: 0.36, targetH: 0.58, modernPot: true
+      });
 
-      // 客厅南侧现代香槟金暖光落地灯
+      // 客厅南侧意式轻奢香槟金弧形钓鱼落地灯 (天然石材底座 + 抛物线弧形金属灯臂 + 柔暖吊罩)
       const lampX = isOpenStudy ? 7.36 : 7.58;
       const lampZ = isOpenStudy ? 10.88 : 10.95;
-      const flBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 18), mats.champagneGold);
-      flBase.position.set(px(lampX), 0.04, pz(lampZ));
-      const flPole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 1.55, 10), mats.champagneGold);
-      flPole.position.set(px(lampX), 0.80, pz(lampZ));
-      const flShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.24, 18), mats.warmGlow);
-      flShade.position.set(px(lampX), 1.58, pz(lampZ));
-      g.add(flBase, flPole, flShade);
+      const flBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.055, 24), mats.sillStone);
+      flBase.position.set(px(lampX), 0.052, pz(lampZ));
+      flBase.castShadow = true;
+      const flArc = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(px(lampX), 0.075, pz(lampZ)),
+        new THREE.Vector3(px(lampX - 0.06), 1.35, pz(lampZ - 0.05)),
+        new THREE.Vector3(px(lampX - 0.36), 2.02, pz(lampZ - 0.24)),
+        new THREE.Vector3(px(lampX - 0.76), 1.94, pz(lampZ - 0.48)),
+        new THREE.Vector3(px(lampX - 0.84), 1.76, pz(lampZ - 0.54))
+      ]);
+      const flPole = new THREE.Mesh(new THREE.TubeGeometry(flArc, 28, 0.013, 10, false), mats.champagneGold);
+      flPole.castShadow = true;
+      const flShadeRim = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.22, 24), mats.furnitureMain);
+      flShadeRim.position.set(px(lampX - 0.84), 1.66, pz(lampZ - 0.54));
+      const flShadeGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.19, 20), mats.warmGlow);
+      flShadeGlow.position.set(px(lampX - 0.84), 1.64, pz(lampZ - 0.54));
+      g.add(flBase, flPole, flShadeRim, flShadeGlow);
 
       // 西墙现代岩板电视背景墙 (通顶鱼肚灰岩板 + 北侧木格栅竖饰 + 嵌入洗墙暖光灯带) + 悬空岩板电视矮柜 + 100寸超薄巨幕电视
       (() => {
@@ -5664,13 +5791,9 @@
       };
 
       if (!isEven) {
-        // 奇数层 9.8㎡ 西南露台布局 (X: 0..3.3, Z: 11.45..14.00)
-        addBox(g, 0.24, 11.82, 2.02, 13.66, 0.021, 0.030, mats.rugWarm, false, true);
-        placeRealFurniture(g, './models/sheen_chair/sheen_chair.glb', {
-          x: 0.62, z: 12.20, y: 0.03, targetW: 0.84, targetD: 0.64, targetH: 0.74, rotY: Math.PI * 0.38,
-          lightStyle: false, materialOverrides: CHAIR_CAMEL_OVERRIDES
-        });
-        addHammockChair(0.76, 13.32, Math.PI * 0.26);
+        // 奇数层 9.8㎡ 西南露台布局 (X: 0..3.3, Z: 11.45..14.00)：地毯居中，撤除小布椅，吊床后移至北侧休闲角
+        addBox(g, 0.75, 11.88, 2.55, 13.53, 0.021, 0.030, mats.rugWarm, false, true);
+        addHammockChair(0.68, 12.26, Math.PI * 0.30);
         addFirepitTable(1.56, 12.64);
         addTerraceBar(2.02, 13.70, 1.16);
         addBox(g, 0.12, 13.88, 2.58, 13.91, 0.155, 0.175, mats.warmGlow, false, false);
