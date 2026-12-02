@@ -307,11 +307,12 @@
         <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-400/25 font-mono text-[11px]" id="walkCompassBadge">🧭 北 ↑</span>
       </div>
       <div class="h-3.5 w-px bg-white/15 hidden sm:block"></div>
-      <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10" title="漫游镜头广角（越大空间越开阔、越不易感到比例偏大）">
+      <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10" title="漫游镜头广角（越大物体视觉比例越小、空间越通透）">
         <span class="text-[10px] text-slate-400 pl-1.5 pr-0.5">视野</span>
-        <button data-wfov="58" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">58°</button>
-        <button data-wfov="68" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] bg-emerald-600 text-white font-semibold transition">68°</button>
-        <button data-wfov="78" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">78°</button>
+        <button data-wfov="72" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">72°</button>
+        <button data-wfov="80" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] bg-emerald-600 text-white font-semibold transition">80°</button>
+        <button data-wfov="88" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">88°</button>
+        <button data-wfov="94" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">94°</button>
       </div>
       <span class="text-[11px] text-slate-400 hidden lg:inline">W/S 走 · A/D 转头 · Q/E 平移 · Shift 加速 · 拖拽环顾 · 点门开关</span>
       <button id="exitWalkBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-white font-medium transition">退出漫游 (Esc)</button>
@@ -1340,7 +1341,7 @@
       showHeightBar: true,
       measureMode: false,
       walkMode: false,
-      walkFov: 68,
+      walkFov: 80,
       sunHour: 10.5,
       season: 'equinox'
     };
@@ -1947,12 +1948,13 @@
           addBox(parent, xCenter - 0.04, op.zStart, xCenter + 0.04, op.zStart + 0.04, 0, op.topH, mats.frame);
           addBox(parent, xCenter - 0.04, op.zEnd - 0.04, xCenter + 0.04, op.zEnd, 0, op.topH, mats.frame);
         } else if (op.type === 'door') {
-          addBox(parent, xCenter - 0.04, op.zStart, xCenter + 0.04, op.zStart + 0.04, 0, op.topH, mats.frame);
-          addBox(parent, xCenter - 0.04, op.zEnd - 0.04, xCenter + 0.04, op.zEnd, 0, op.topH, mats.frame);
-          const dw = op.zEnd - op.zStart - 0.08;
+          const fw = op.frameW ?? 0.04;
+          addBox(parent, xCenter - 0.04, op.zStart, xCenter + 0.04, op.zStart + fw, 0, op.topH, mats.frame);
+          addBox(parent, xCenter - 0.04, op.zEnd - fw, xCenter + 0.04, op.zEnd, 0, op.topH, mats.frame);
+          const dw = op.zEnd - op.zStart - fw * 2;
           const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, op.topH - 0.03, dw), op.matDoor || mats.wallInt);
           const pivot = new THREE.Group();
-          pivot.position.set(px(xCenter), (op.topH - 0.03) / 2, pz(op.zStart + 0.04));
+          pivot.position.set(px(xCenter), (op.topH - 0.03) / 2, pz(op.zStart + fw));
           doorLeaf.position.set(0, 0, dw / 2);
           doorLeaf.castShadow = true;
           doorLeaf.receiveShadow = true;
@@ -2502,7 +2504,7 @@
 
       // 阳台西侧开小门通往露台 (X=3.30, INT 12cm 与北侧隔墙拉直齐平，Z: 11.55..12.25) 与东侧实墙 (X: 8.04..8.16 与客厅东墙拉直齐平)
       addWallZ(g, 3.30, 0.12, 11.55, 12.25, H, mats.wallExt, mats, [
-        { zStart: 11.55, zEnd: 12.18, sillH: 0.0, topH: 2.38, type: 'door', matDoor: mats.glass, openAngle: Math.PI * 0.25 }
+        { zStart: 11.55, zEnd: 12.18, sillH: 0.0, topH: 2.38, type: 'door', matDoor: mats.glass, frameW: 0.025, openAngle: -Math.PI * 0.49 }
       ]);
       addBox(g, 8.04, 11.45, 8.16, 12.25, 0.0, H, mats.wallExt);
 
@@ -4598,7 +4600,7 @@
 
     document.querySelectorAll('.wfov-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        STATE.walkFov = parseInt(btn.dataset.wfov, 10) || 68;
+        STATE.walkFov = parseInt(btn.dataset.wfov, 10) || 80;
         document.querySelectorAll('.wfov-btn').forEach(b => {
           const active = b === btn;
           b.classList.toggle('bg-emerald-600', active);
@@ -4827,13 +4829,24 @@
     const _worldUp = new THREE.Vector3(0, 1, 0);
     const _panDelta = new THREE.Vector3();
 
+    function getTargetWalkFov() {
+      const baseFov = STATE.walkFov;
+      // 窄屏或手机竖屏下按参考宽高比自动补足水平视场，防止画面突然放大
+      if (camera.aspect < 1.25) {
+        const tanHalf = Math.tan(THREE.MathUtils.degToRad(baseFov) / 2);
+        const comp = THREE.MathUtils.radToDeg(2 * Math.atan(tanHalf * (1.25 / Math.max(0.45, camera.aspect))));
+        return Math.min(104, comp);
+      }
+      return baseFov;
+    }
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
       const shiftBoost = (walkState.keys['ShiftLeft'] || walkState.keys['ShiftRight']) ? 1.8 : 1.0;
 
-      // 漫游广角 FOV 与近裁剪面平滑过渡（漫游 68° 广角还原真实室内尺度，沙盘恢复 45° 低畸变）
-      const targetFov = STATE.walkMode ? STATE.walkFov : 45;
+      // 漫游广角 FOV 与近裁剪面平滑过渡（漫游默认 80° 广角还原真实室内尺度，沙盘恢复 45° 低畸变）
+      const targetFov = STATE.walkMode ? getTargetWalkFov() : 45;
       const targetNear = STATE.walkMode ? 0.06 : 0.15;
       if (Math.abs(camera.fov - targetFov) > 0.05 || Math.abs(camera.near - targetNear) > 0.002) {
         const fAlpha = 1 - Math.exp(-10 * dt);
@@ -4845,8 +4858,8 @@
       }
 
       if (STATE.walkMode) {
-        const walkSpeed = 1.85 * (shiftBoost > 1 ? 1.75 : 1.0);
-        const turnSpeed = 1.65 * (shiftBoost > 1 ? 1.25 : 1.0) * dt;
+        const walkSpeed = 2.35 * (shiftBoost > 1 ? 1.65 : 1.0);
+        const turnSpeed = 1.80 * (shiftBoost > 1 ? 1.25 : 1.0) * dt;
         const turnIn = (walkState.keys['KeyA'] || walkState.keys['ArrowLeft'] || walkState.keys['PAD_left'] ? 1 : 0)
           - (walkState.keys['KeyD'] || walkState.keys['ArrowRight'] || walkState.keys['PAD_right'] ? 1 : 0);
         if (turnIn !== 0) {
