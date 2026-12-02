@@ -118,6 +118,10 @@
         <button data-floor="odd" class="floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">奇数层</button>
         <button data-floor="even" class="floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">偶数层</button>
       </div>
+      <div class="flex items-center bg-slate-950/75 p-0.5 rounded-xl border border-white/10">
+        <button data-layout="4bed" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">4室原格局</button>
+        <button data-layout="3bed_open" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">4改3大横厅</button>
+      </div>
       <button id="topStackBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">🏗️ 奇偶叠层</button>
       <div class="h-4 w-px bg-white/15 mx-0.5"></div>
       <button data-cam="overview" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white transition">3D 全景</button>
@@ -158,6 +162,15 @@
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
           <button data-floor="odd" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">奇数层 (9.8㎡露台)</button>
           <button data-floor="even" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">偶数层 (11.7㎡露台)</button>
+        </div>
+      </div>
+
+      <!-- 空间格局（4室 vs 4改3纯开放书房） -->
+      <div>
+        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">空间格局（4改3 开放式大横厅）</div>
+        <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
+          <button data-layout="4bed" class="layout-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">4室原格局 (电竞房)</button>
+          <button data-layout="3bed_open" class="layout-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">4改3 (7.8m开放书房)</button>
         </div>
       </div>
 
@@ -1396,6 +1409,7 @@
     const STATE = {
       style: 'warm',            // 'warm' | 'clay' | 'blueprint'
       floorType: 'odd',         // 'odd' (奇数层 9.8㎡ 西南露台) | 'even' (偶数层 11.7㎡ 南中露台)
+      layoutMode: '4bed',       // '4bed' (4室原格局) | '3bed_open' (4改3 · 7.8m大横厅开放式书房)
       heightMode: 'structural', // 'structural' (slab 0.15 + net 3.00 = 3.15) | 'clear' (wall 3.15)
       showEast: true,
       showWest: true,
@@ -1856,8 +1870,29 @@
       ]
     };
 
-    function getRooms(floorType = STATE.floorType) {
-      return [...BASE_ROOMS, ...FLOOR_SPECIFIC_ROOMS[floorType]];
+    function getRooms(floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
+      const isOpen = layoutMode === '3bed_open';
+      const isEven = floorType === 'even';
+      const list = [...BASE_ROOMS, ...FLOOR_SPECIFIC_ROOMS[floorType]].map(r => ({ ...r }));
+      if (isOpen) {
+        const liv = list.find(r => r.id === 'living');
+        if (liv) {
+          liv.name = '7.8m 大横厅 (客厅)';
+          liv.area = isEven ? '含开放书房 51.7㎡' : '含开放书房 49.7㎡';
+          liv.cx = 5.55;
+          liv.note = '拆除东侧非承重墙与过道门墙后，客厅与开放式书房连通为 7.80m 超大面宽公区；丝绒沙发背后设 0.84m 悬浮矮背展示台兼顾靠山与通透视野';
+        }
+        const b2 = list.find(r => r.id === 'bed2');
+        if (b2) {
+          b2.name = isEven ? '开放式书房 (连大露台)' : '开放式书房 (4改3)';
+          b2.area = isEven ? '11.1㎡·并入大横厅' : '9.1㎡·并入大横厅';
+          b2.gift = isEven ? '4改3·直连11.7㎡露台' : '4改3·全开放大横厅';
+          b2.cx = 9.55;
+          b2.cz = 9.15;
+          b2.note = '4改3 方案A 纯开放式高定书房（去床与内墙：东墙 3.6m 顶天立地亮灯书墙+嵌入式冰吧+装裱球衣展示 / 居中面向客厅 1.6m 双屏电动升降桌 + Aeron 工学椅 / 西接沙发矮背书架与 7.8m 大横厅无界贯通）';
+        }
+      }
+      return list;
     }
 
     // 精确二维平面区域定义（用于漫游实时房间定位与 2D 户型小地图渲染，坐标系与东户一致）
@@ -1888,8 +1923,16 @@
       ]
     };
 
-    function getRoomZones(floorType = STATE.floorType) {
-      return [...BASE_ROOM_ZONES, ...FLOOR_SPECIFIC_ZONES[floorType]];
+    function getRoomZones(floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
+      const zones = [...BASE_ROOM_ZONES, ...FLOOR_SPECIFIC_ZONES[floorType]].map(z => ({ ...z }));
+      if (layoutMode === '3bed_open') {
+        const b2z = zones.find(z => z.id === 'bed2');
+        if (b2z) {
+          b2z.short = '开放书房';
+          b2z.fill = 'rgba(99,102,241,0.22)';
+        }
+      }
+      return zones;
     }
 
     // =========================================================================
@@ -2221,11 +2264,12 @@
     // =========================================================================
     // 6. 主体建筑建模 (精确 14700 x 14000 户型，支持奇/偶数层)
     // =========================================================================
-    function buildStructure(mats, unitTag = 'east', floorType = STATE.floorType) {
+    function buildStructure(mats, unitTag = 'east', floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
       const g = new THREE.Group();
       const H = getWallH();
       const SLAB = STATE.heightMode === 'structural' ? -0.15 : -0.12;
       const isEven = floorType === 'even';
+      const isOpenStudy = layoutMode === '3bed_open';
 
       const regFloor = (mesh, roomId) => {
         if (mesh && !_suppressInteractive) {
@@ -2384,12 +2428,12 @@
       regFloor(addBox(g, 9.9, 2.50, 13.0, 6.1, 0.0, 0.015, mats.woodFloor, false, true), 'bed3');
       regFloor(addBox(g, 13.0, 3.25, 14.7, 6.1, 0.0, 0.015, mats.wetTile, false, true), 'bath_master');
 
-      // 8) 过道 + 次卧2 (偶数层直通11.45m露台) + 主卧 (奇/偶数层统一拉齐至12.20m玻璃立面)
+      // 8) 过道 + 次卧2/开放书房 (4改3全开放模式下客厅与书房无缝通铺同一浅灰砖地面) + 主卧
       const bed2EndZ = isEven ? 11.45 : 11.35;
       const masterEndZ = 12.20;
       addBox(g, 8.1, 6.1, 11.1, bed2EndZ, SLAB, 0.0, mats.slab);
       regFloor(addBox(g, 8.1, 6.1, 11.1, 7.35, 0.0, 0.015, mats.tileFloor, false, true), 'hallway');
-      regFloor(addBox(g, 8.1, 7.35, 11.1, bed2EndZ, 0.0, 0.015, mats.woodFloor, false, true), 'bed2');
+      regFloor(addBox(g, 8.1, 7.35, 11.1, bed2EndZ, 0.0, 0.015, isOpenStudy ? mats.tileFloor : mats.woodFloor, false, true), 'bed2');
       addBox(g, 11.1, 6.1, 14.7, masterEndZ, SLAB, 0.0, mats.slab);
       regFloor(addBox(g, 11.1, 6.1, 14.7, masterEndZ, 0.0, 0.015, mats.woodFloor, false, true), 'master');
 
@@ -2610,10 +2654,15 @@
       addBayWindowNorth(g, 13.06, 14.70, 3.25, 0.65, H, mats);
       addEnclosedFacadeX(g, 9.9, 13.0, 2.50, 2.60, H, mats, { casementSide: 'left', casementW: 0.78 });
 
-      // 客餐厅东侧墙 (X=8.10, Z: 3.35..11.45) -> 通往过道全高敞开，过道南北双拐角均采用 R=0.28m 圆弧墙体平滑过渡
+      // 客餐厅东侧墙 (X=8.10): 餐边墙 (Z:3.35..5.88) + 过道北弧拐角恒定保留；4改3模式下拆除南段沙发墙与过道南墙
       addBox(g, 8.10, 3.35, 8.16, 3.80, 0.0, H - 0.0015, mats.wallInt);
       addWallZ(g, 8.10, INT, 3.80, 5.88, H, mats.wallInt, mats);
-      addWallZ(g, 8.10, INT, 7.57, 11.45, H, mats.wallInt, mats);
+      if (!isOpenStudy) {
+        addWallZ(g, 8.10, INT, 7.57, 11.45, H, mats.wallInt, mats);
+      } else {
+        // 南端阳台与开放书房转角收口柱
+        addBox(g, 8.04, isEven ? 11.35 : 11.25, 8.16, isEven ? 11.55 : 11.45, 0.0, H - 0.0015, mats.wallExt);
+      }
 
       const addRoundedCornerWall = (cx, cz, ang1, ang2, cwOuter) => {
         const shape = new THREE.Shape();
@@ -2632,8 +2681,10 @@
       };
       // 过道北拐角 (连接 X=8.10 餐边墙与 Z=6.10 过道北墙)
       addRoundedCornerWall(8.32, 5.88, Math.PI / 2, Math.PI, false);
-      // 过道南拐角 (连接 X=8.10 沙发墙与 Z=7.35 过道南墙)
-      addRoundedCornerWall(8.32, 7.57, -Math.PI / 2, -Math.PI, true);
+      if (!isOpenStudy) {
+        // 过道南拐角 (连接 X=8.10 沙发墙与 Z=7.35 过道南墙)
+        addRoundedCornerWall(8.32, 7.57, -Math.PI / 2, -Math.PI, true);
+      }
 
       // 客卫 / 次卧3 / 主卫 内部隔墙 (齐平收口于 Z=6.04 过道北墙)
       addWallZ(g, 9.90, INT, 2.50, 6.04, H, mats.wallInt, mats);
@@ -2648,10 +2699,12 @@
         { xStart: 13.08, xEnd: 13.86, sillH: 0.0, topH: 2.10, type: 'door', openAngle: -Math.PI * 0.44 }
       ]);
 
-      // 过道南墙 (Z=7.35，从 X=8.32 圆弧墙角起直抵 X=11.04 隔墙内皮): 次卧2门
-      addWallX(g, 7.35, INT, 8.32, 11.04, H, mats.wallInt, mats, [
-        { xStart: 8.4, xEnd: 9.3, sillH: 0.0, topH: 2.15, type: 'door' }
-      ]);
+      // 过道南墙 (Z=7.35): 4室原格局含次卧2门，4改3开放书房完全拆除打通
+      if (!isOpenStudy) {
+        addWallX(g, 7.35, INT, 8.32, 11.04, H, mats.wallInt, mats, [
+          { xStart: 8.4, xEnd: 9.3, sillH: 0.0, topH: 2.15, type: 'door' }
+        ]);
+      }
 
       // 次卧2与主卧隔墙 (X=11.10): 过道处为主卧门，南端延伸至南向立面
       addWallZ(g, 11.10, INT, 6.16, masterEndZ, H, mats.wallInt, mats, [
@@ -2737,47 +2790,78 @@
     }
 
     // =========================================================================
-    // 8. 室内软装与家具摆位 + 露台绿植 (奇/偶数层智能适配)
+    // 8. 室内软装与家具摆位 + 露台绿植 (奇/偶数层 & 4改3开放书房智能适配)
     // =========================================================================
-    function buildFurniture(mats, floorType = STATE.floorType) {
+    function buildFurniture(mats, floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
       const g = new THREE.Group();
       const isEven = floorType === 'even';
+      const isOpenStudy = layoutMode === '3bed_open';
 
-      // 1) 客厅沙发区 (现代意式浅色奶油风：2.6x3.4m 编织大地毯 + 精细弧形丝绒贵妃沙发 + 大理石圆茶几 + 休闲单椅 + 原木格栅电视矮柜)
-      addBox(g, 4.85, 7.70, 7.65, 11.15, 0.015, 0.026, mats.rugWarm, false, true);
+      // 1) 客厅沙发区 (4改3模式下：沙发略微西移为岛式，背靠0.84m悬浮矮背展示柜，7.8m大横厅全通透)
+      const sofaShiftX = isOpenStudy ? -0.50 : 0.0;
+      addBox(g, 4.85 + (isOpenStudy ? -0.20 : 0), 7.70, 7.65 + (isOpenStudy ? -0.28 : 0), 11.15, 0.015, 0.026, mats.rugWarm, false, true);
       placeRealFurniture(g, './models/glam_velvet_sofa/glam_velvet_sofa.glb', {
-        x: 7.45, z: 9.35, y: 0.026, targetW: 1.08, targetD: 2.42, targetH: 0.82, rotY: -Math.PI / 2,
+        x: 7.45 + sofaShiftX, z: 9.35, y: 0.026, targetW: 1.08, targetD: 2.42, targetH: 0.82, rotY: -Math.PI / 2,
         lightStyle: false, materialOverrides: SOFA_CREAM_OVERRIDES
       });
-      // 客厅沙发背景墙 (东墙 X=8.01) 双联莫兰迪暖色艺术挂画
-      addFramedArt(g, 8.01, 1.72, 8.85, 0.72, 0.92, -Math.PI / 2, 'warmAbstract', mats);
-      addFramedArt(g, 8.01, 1.72, 9.85, 0.72, 0.92, -Math.PI / 2, 'sunset', mats);
+      if (!isOpenStudy) {
+        // 4室模式：客厅沙发背景墙 (东墙 X=8.01) 双联莫兰迪暖色艺术挂画
+        addFramedArt(g, 8.01, 1.72, 8.85, 0.72, 0.92, -Math.PI / 2, 'warmAbstract', mats);
+        addFramedArt(g, 8.01, 1.72, 9.85, 0.72, 0.92, -Math.PI / 2, 'sunset', mats);
+      } else {
+        // 4改3 方案A：紧贴沙发背部的 0.84m 高悬浮矮背书柜展示台 (X: 7.50..7.84, Z: 8.15..10.55，上方完全留空通透)
+        const bx1 = 7.50, bx2 = 7.84, bz1 = 8.15, bz2 = 10.55;
+        addBox(g, bx1 + 0.03, bz1 + 0.04, bx2 - 0.02, bz2 - 0.04, 0.02, 0.08, mats.furnitureMain); // 内收踢脚线
+        addBox(g, bx1, bz1, bx1 + 0.03, bz2, 0.08, 0.80, mats.furnitureMain); // 西侧背板贴紧沙发背
+        [bz1, 8.95, 9.75, bz2].forEach((sz, idx) => {
+          const halfT = idx === 0 || idx === 3 ? 0.016 : 0.012;
+          addBox(g, bx1 + 0.03, sz - halfT, bx2, sz + halfT, 0.08, 0.80, mats.furnitureWood);
+        });
+        addBox(g, bx1 + 0.03, bz1 + 0.02, bx2 - 0.01, bz2 - 0.02, 0.42, 0.445, mats.furnitureWood); // 中层隔板
+        addBox(g, bx2 - 0.05, bz1 + 0.04, bx2 - 0.02, bz2 - 0.04, 0.78, 0.798, mats.warmGlow, false, false); // 上沿洗光灯带
+        // 顶部一体雪山鱼肚灰岩板台面 (Y: 0.80..0.84) + 书册与装饰摆件
+        const cabTop = makeBevelBox(0.38, 0.04, 2.44, 0.014, mats.rockSlab || mats.sillStone);
+        cabTop.position.set(px((bx1 + bx2) / 2), 0.82, pz((bz1 + bz2) / 2));
+        cabTop.castShadow = true; cabTop.receiveShadow = true;
+        g.add(cabTop);
+        [[8.38, 0.445, 0.68], [8.45, 0.445, 0.65], [9.25, 0.445, 0.66], [9.32, 0.445, 0.63], [10.05, 0.10, 0.34], [10.12, 0.10, 0.32]].forEach(([sz, sy1, sy2], bi) => {
+          addBox(g, bx1 + 0.07, sz, bx2 - 0.05, sz + 0.05, sy1, sy2, bi % 2 === 0 ? mats.fabricAccent : mats.furnitureMain, false, false);
+        });
+        addBox(g, bx1 + 0.08, 8.42, bx2 - 0.08, 8.74, 0.84, 0.88, mats.furnitureMain);
+        addBox(g, bx1 + 0.09, 8.45, bx2 - 0.09, 8.70, 0.88, 0.91, mats.fabricAccent);
+        placeRealFurniture(g, './models/ceramic_vase_01/ceramic_vase_01_1k.gltf', {
+          x: 7.67, z: 9.88, y: 0.84, targetW: 0.16, targetD: 0.16, targetH: 0.26,
+          tintHex: 0xffffff, liftEmissive: 0x4b453d, liftIntensity: 0.22, collidable: false
+        });
+      }
 
       placeRealFurniture(g, './models/coffee_table_round_01/coffee_table_round_01_1k.gltf', {
-        x: 5.75, z: 9.40, y: 0.026, targetW: 1.04, targetD: 1.04, targetH: 0.42,
+        x: 5.75 + (isOpenStudy ? -0.22 : 0), z: 9.40, y: 0.026, targetW: 1.04, targetD: 1.04, targetH: 0.42,
         tintHex: 0xf8f6f2, liftEmissive: 0x3b352d, liftIntensity: 0.22
       });
       placeRealFurniture(g, './models/ceramic_vase_02/ceramic_vase_02_1k.gltf', {
-        x: 5.75, z: 9.44, y: 0.42, targetW: 0.16, targetD: 0.16, targetH: 0.24,
+        x: 5.75 + (isOpenStudy ? -0.22 : 0), z: 9.44, y: 0.42, targetW: 0.16, targetD: 0.16, targetH: 0.24,
         tintHex: 0xffffff, liftEmissive: 0x4b453d, liftIntensity: 0.24, collidable: false
       });
 
       // 客厅南侧现代绒面弧背休闲单椅 (朝西北正对茶几与电视墙，与主沙发同属意式轻奢色系)
       placeRealFurniture(g, './models/sheen_chair/sheen_chair.glb', {
-        x: 5.98, z: 10.78, y: 0.026, targetW: 0.82, targetD: 0.64, targetH: 0.74, rotY: Math.PI * 0.84,
+        x: 5.98 + (isOpenStudy ? -0.22 : 0), z: 10.78, y: 0.026, targetW: 0.82, targetD: 0.64, targetH: 0.74, rotY: Math.PI * 0.84,
         lightStyle: false, materialOverrides: CHAIR_OATMEAL_OVERRIDES
       });
       placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
         x: 4.35, z: 11.10, y: 0.02, targetW: 0.70, targetD: 0.70, targetH: 1.38, modernPot: true
       });
 
-      // 客厅南侧现代香槟金暖光落地灯 (X: 7.58, Z: 10.95)
+      // 客厅南侧现代香槟金暖光落地灯
+      const lampX = isOpenStudy ? 7.36 : 7.58;
+      const lampZ = isOpenStudy ? 10.88 : 10.95;
       const flBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 18), mats.champagneGold);
-      flBase.position.set(px(7.58), 0.04, pz(10.95));
+      flBase.position.set(px(lampX), 0.04, pz(lampZ));
       const flPole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 1.55, 10), mats.champagneGold);
-      flPole.position.set(px(7.58), 0.80, pz(10.95));
+      flPole.position.set(px(lampX), 0.80, pz(lampZ));
       const flShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.24, 18), mats.warmGlow);
-      flShade.position.set(px(7.58), 1.58, pz(10.95));
+      flShade.position.set(px(lampX), 1.58, pz(lampZ));
       g.add(flBase, flPole, flShade);
 
       // 西墙现代岩板电视背景墙 (通顶鱼肚灰岩板 + 北侧木格栅竖饰 + 嵌入洗墙暖光灯带) + 悬空岩板电视矮柜 + 100寸超薄巨幕电视
@@ -3182,133 +3266,44 @@
       // 儿童房北西角：通顶高定 3 门香槟金茶玻大衣柜 (带内部暖光层板灯带与叠放收纳)
       addGlassWardrobe(g, 1.31, 6.18, 1.88, 7.63, getWallH() - 0.015, '+x', mats, { doors: 3 });
 
-      // 8) 次卧 2 -> 南向现代白桌搭电竞书房 (东北角L型通顶衣柜手办柜 + 西墙RGB双屏电竞桌紧邻可乐啤酒冰吧小冰箱 + 东墙靠实墙悬浮小床)
-      addBox(g, 8.48, 8.05, 10.85, 11.12, 0.015, 0.025, mats.rugGaming, false, true);
-
-      // 西墙现代清爽白桌搭双电机电动升降电竞战区 (Z: 8.14..9.50，点击桌面或手控器可在 0.75m 坐姿与 1.05m 站姿间平滑升降)
-      (() => {
-        const legMat = mats.dividerFrame || mats.frame;
-        const innerMat = mats.champagneGold || mats.frame;
-        // 1) 落地固定工字脚底座 + 外侧粗壮双电机升降立柱 + 脊椎蛇形理线拖链
-        [8.28, 9.36].forEach(lz => {
-          const foot = makeBevelBox(0.66, 0.032, 0.08, 0.012, legMat);
-          foot.position.set(px(8.55), 0.041, pz(lz));
-          foot.castShadow = true;
-          foot.receiveShadow = true;
-          g.add(foot);
-          addBox(g, 8.50, lz - 0.042, 8.58, lz + 0.042, 0.055, 0.64, legMat); // 外层固定伸缩立柱
-          addBox(g, 8.485, lz - 0.052, 8.595, lz + 0.052, 0.54, 0.63, mats.frame); // 电机驱动盒护罩
-        });
-        for (let si = 0; si < 8; si++) {
-          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.036, 10), mats.frame);
-          ring.position.set(px(8.26 + Math.sin(si * 0.45) * 0.012), 0.06 + si * 0.075, pz(8.42));
-          g.add(ring);
-        }
-
-        // 2) 可整体平滑升降的桌面与全套设备群 (默认坐姿 0.75m，点击升起 +0.30m 至 1.05m 站立办公/电竞姿态)
-        const liftGrp = new THREE.Group();
-        [8.28, 9.36].forEach(lz => {
-          addBox(liftGrp, 8.508, lz - 0.034, 8.572, lz + 0.034, 0.28, 0.70, innerMat); // 内层镀铬伸缩管芯
-        });
-        // 横向双电机承重梁 + 桌下隐藏式金属理线槽
-        addBox(liftGrp, 8.46, 8.26, 8.62, 9.38, 0.68, 0.72, legMat);
-        addBox(liftGrp, 8.22, 8.40, 8.34, 9.24, 0.62, 0.70, mats.frame);
-
-        // 倒角奶油白实木复合升降桌面 (1.36m × 0.72m, Y: 0.72..0.76)
-        const liftDeskTop = makeBevelBox(0.72, 0.038, 1.36, 0.014, mats.furnitureMain);
-        liftDeskTop.position.set(px(8.55), 0.742, pz(8.82));
-        liftDeskTop.castShadow = true;
-        liftDeskTop.receiveShadow = true;
-        liftGrp.add(liftDeskTop);
-        const deskTrim = addBox(liftGrp, 8.19, 8.14, 8.90, 9.50, 0.715, 0.724, mats.furnitureWood);
-
-        // 前右下沿数显记忆手控器 (OLED 高度数显条 + 升降记忆按键)
-        const handset = addBox(liftGrp, 8.86, 9.22, 8.932, 9.38, 0.692, 0.722, legMat);
-        const handsetLed = addBox(liftGrp, 8.930, 9.245, 8.936, 9.305, 0.702, 0.714, mats.rgbCyan, false, false);
-
-        // 桌面电竞鼠标垫 + RGB 键鼠
-        addBox(liftGrp, 8.32, 8.44, 8.80, 9.18, 0.760, 0.770, mats.frame);
-        addBox(liftGrp, 8.48, 8.56, 8.64, 8.98, 0.770, 0.795, mats.rgbCyan, false, false);
-        addBox(liftGrp, 8.52, 9.04, 8.62, 9.12, 0.770, 0.795, mats.rgbPurple, false, false);
-
-        // 双屏气动悬臂支架 (夹持于桌背边缘 X=8.22) + 34寸曲面带鱼屏 + 左侧竖屏副屏 + RGB 氛围灯带
-        addBox(liftGrp, 8.20, 8.63, 8.245, 8.69, 0.76, 1.08, legMat); // 支架主立杆
-        addBox(liftGrp, 8.21, 8.66, 8.25, 8.82, 0.99, 1.03, innerMat); // 主屏悬臂
-        addBox(liftGrp, 8.21, 8.32, 8.29, 8.64, 0.99, 1.03, innerMat); // 副屏悬臂
-        addBox(liftGrp, 8.24, 8.46, 8.28, 9.18, 0.86, 1.24, mats.frame);
-        addBox(liftGrp, 8.28, 8.48, 8.295, 9.16, 0.88, 1.22, mats.rgbCyan, false, false);
-        addBox(liftGrp, 8.28, 8.18, 8.32, 8.42, 0.84, 1.32, mats.frame);
-        addBox(liftGrp, 8.32, 8.20, 8.335, 8.40, 0.86, 1.30, mats.rgbPurple, false, false);
-        addBox(liftGrp, 8.17, 8.14, 8.20, 9.48, 0.72, 0.76, mats.rgbPurple, false, false);
-
-        // 白色侧透玻璃 RGB 海景房主机 + 机械臂台灯 (随桌面同步升降)
-        addBox(liftGrp, 8.25, 9.22, 8.70, 9.46, 0.760, 1.22, mats.furnitureMain);
-        addBox(liftGrp, 8.28, 9.21, 8.68, 9.225, 0.785, 1.18, mats.glass, false, false);
-        [0.88, 1.00, 1.12].forEach((fy, idx) => {
-          const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
-          fan.rotation.x = Math.PI / 2;
-          fan.position.set(px(8.56), fy, pz(9.23));
-          liftGrp.add(fan);
-        });
-        placeRealFurniture(liftGrp, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
-          x: 8.36, z: 8.18, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI / 4, tintHex: 0xffffff
-        });
-        g.add(liftGrp);
-
-        registerDoor([liftDeskTop, deskTrim, handset, handsetLed], {
-          isOpen: false,
-          excludeFromAllDoors: true,
-          update: (t) => { liftGrp.position.y = 0.30 * t; }
-        });
-      })();
-
-      // Herman Miller Aeron 人体工学电竞椅
-      addHermanMillerAeron(g, 9.22, 8.82, -Math.PI / 2, mats);
-      // 西墙上方：赛博霓虹挂画 + 六边形 RGB 量子墙灯 + 装裱球衣展示框 (位于小冰箱正上方视觉C位)
-      addFramedArt(g, 8.18, 1.82, 8.55, 0.54, 0.70, Math.PI / 2, 'cyber', mats);
-      [[9.04, 1.72], [9.24, 1.84], [9.24, 1.58], [9.44, 1.72], [9.44, 1.98]].forEach(([hz, hy], idx) => {
-        const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.025, 6), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
-        hex.rotation.z = Math.PI / 2;
-        hex.position.set(px(8.18), hy, pz(hz));
-        g.add(hex);
-      });
-      addFramedJersey(g, 8.165, 1.84, 10.02, 0.76, 0.96, Math.PI / 2, mats);
-
-      // 西墙中南段 (紧挨电竞桌南侧 Z: 9.54..10.08，伸手即拿！)：可乐啤酒透明玻璃门电竞冰吧小冰箱
-      (() => {
-        const fx1 = 8.18, fx2 = 8.70, fz1 = 9.54, fz2 = 10.08, fTop = 0.96;
+      // 8) 次卧 2 / 4改3纯开放式高定书房 (共用可乐啤酒冰吧小冰箱构建器)
+      const addBeverageMiniFridge = (fx1, fx2, fz1, fz2, fTop, faceSide) => {
         const shellMat = mats.dividerFrame || mats.frame;
-        addBox(g, fx1, fz1, fx2 - 0.02, fz2, 0.02, 0.06, mats.frame); // 散热底座
-        addBox(g, fx1, fz1 + 0.035, fx1 + 0.04, fz2 - 0.035, 0.06, fTop - 0.04, shellMat); // 后箱体贴西墙
-        addBox(g, fx1, fz1, fx2 - 0.026, fz1 + 0.035, 0.06, fTop - 0.04, shellMat); // 北侧板
-        addBox(g, fx1, fz2 - 0.035, fx2 - 0.026, fz2, 0.06, fTop - 0.04, shellMat); // 南侧板
-        addBox(g, fx1, fz1, fx2 - 0.02, fz2, fTop - 0.04, fTop, shellMat); // 顶盖
-        // 顶部岩板随手台面 + 桌面冰饮罐
-        addBox(g, fx1, fz1 - 0.005, fx2 - 0.01, fz2 + 0.005, fTop, fTop + 0.025, mats.sillStone);
+        const isEast = faceSide === 'east';
+        const backX1 = isEast ? fx1 : fx2 - 0.04;
+        const backX2 = isEast ? fx1 + 0.04 : fx2;
+        const boxX1 = isEast ? fx1 : fx1 + 0.026;
+        const boxX2 = isEast ? fx2 - 0.026 : fx2;
+        addBox(g, isEast ? fx1 : fx1 + 0.02, fz1, isEast ? fx2 - 0.02 : fx2, fz2, 0.02, 0.06, mats.frame);
+        addBox(g, backX1, fz1 + 0.035, backX2, fz2 - 0.035, 0.06, fTop - 0.04, shellMat);
+        addBox(g, boxX1, fz1, boxX2, fz1 + 0.035, 0.06, fTop - 0.04, shellMat);
+        addBox(g, boxX1, fz2 - 0.035, boxX2, fz2, 0.06, fTop - 0.04, shellMat);
+        addBox(g, isEast ? fx1 : fx1 + 0.02, fz1, isEast ? fx2 - 0.02 : fx2, fz2, fTop - 0.04, fTop, shellMat);
+        addBox(g, fx1, fz1 - 0.005, fx2, fz2 + 0.005, fTop, fTop + 0.025, mats.sillStone);
         const topCan = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 12), mats.rgbCyan);
-        topCan.position.set(px(8.46), fTop + 0.08, pz(9.81));
+        topCan.position.set(px((fx1 + fx2) / 2), fTop + 0.08, pz((fz1 + fz2) / 2));
         g.add(topCan);
-        // 内部冷青 LED 顶灯 + 两层冷饮架（红色可乐罐 & 琥珀金/青瓶啤酒）
-        addBox(g, fx2 - 0.09, fz1 + 0.05, fx2 - 0.06, fz2 - 0.05, fTop - 0.065, fTop - 0.045, mats.rgbCyan, false, false);
+        const ledX1 = isEast ? fx2 - 0.09 : fx1 + 0.06;
+        addBox(g, ledX1, fz1 + 0.05, ledX1 + 0.03, fz2 - 0.05, fTop - 0.065, fTop - 0.045, mats.rgbCyan, false, false);
         const colaMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.45 });
         const beerMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.22, metalness: 0.35 });
         const greenBeerMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.25, metalness: 0.3 });
         [0.36, 0.64].forEach((sy, sIdx) => {
           addBox(g, fx1 + 0.045, fz1 + 0.04, fx2 - 0.04, fz2 - 0.04, sy, sy + 0.016, mats.glass, false, false);
-          [9.63, 9.75, 9.87, 9.99].forEach((czCan, cIdx) => {
+          [fz1 + 0.09, fz1 + 0.21, fz1 + 0.33, fz1 + 0.45].forEach((czCan, cIdx) => {
             const can = new THREE.Mesh(
               new THREE.CylinderGeometry(0.032, 0.032, sIdx === 0 ? 0.16 : 0.12, 12),
               sIdx === 1 ? colaMat : (cIdx % 2 === 0 ? beerMat : greenBeerMat)
             );
-            can.position.set(px(8.50), sy + (sIdx === 0 ? 0.095 : 0.075), pz(czCan));
+            can.position.set(px(fx1 + 0.16), sy + (sIdx === 0 ? 0.095 : 0.075), pz(czCan));
             const can2 = can.clone();
-            can2.position.x = px(8.34);
+            can2.position.x = px(fx2 - 0.16);
             g.add(can, can2);
           });
         });
-        // 东侧可点击开合透明高透玻璃门（朝向电竞椅与房间中心，向右铰接外开 -86°）+ 极简黑框与拉手
+        const doorX = isEast ? fx2 - 0.012 : fx1 + 0.012;
         const fPivot = new THREE.Group();
-        fPivot.position.set(px(fx2 - 0.012), 0, pz(fz2));
+        fPivot.position.set(px(doorX), 0, pz(fz2));
         const fdW = fz2 - fz1;
         const addFPart = (x1, y1, z1, x2, y2, z2, mat, cast = true) => {
           const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), Math.abs(y2 - y1), Math.abs(z2 - z1)), mat);
@@ -3322,35 +3317,238 @@
         const fdB = addFPart(-0.013, 0.06, -fdW, 0.012, 0.09, 0.0, mats.frame);
         const fdT = addFPart(-0.013, fTop - 0.07, -fdW, 0.012, fTop - 0.04, 0.0, mats.frame);
         const fdG = addFPart(-0.008, 0.09, -fdW + 0.03, 0.006, fTop - 0.07, -0.03, mats.glass, false);
-        const fdH = addFPart(0.012, 0.42, -fdW + 0.045, 0.024, 0.68, -fdW + 0.06, mats.champagneGold);
+        const hx1 = isEast ? 0.012 : -0.024;
+        const fdH = addFPart(hx1, 0.42, -fdW + 0.045, hx1 + 0.012, 0.68, -fdW + 0.06, mats.champagneGold);
         g.add(fPivot);
         registerDoor([fdS1, fdS2, fdB, fdT, fdG, fdH], {
           isOpen: false,
-          update: (t) => { fPivot.rotation.y = -Math.PI * 0.48 * t; }
+          update: (t) => { fPivot.rotation.y = (isEast ? -1 : 1) * Math.PI * 0.48 * t; }
         });
-      })();
+      };
 
-      // 东北角 L 型通顶定制衣柜+手办展示柜 (总延米 ~3.2m：北段衣柜 X: 9.40..10.46, Z: 7.42..7.98 + 转角衔接体 + 东段手办/衣柜 X: 10.48..11.02, Z: 8.00..9.62)
-      addGlassWardrobe(g, 9.40, 7.42, 10.46, 7.98, 2.48, '+z', mats, { doors: 2 });
-      // 转角无干扰高柜衔接模块 (X: 10.47..11.02, Z: 7.42..7.98)
-      addBox(g, 10.47, 7.42, 11.02, 7.98, 0.02, 2.44, mats.furnitureMain);
-      addBox(g, 10.47, 7.42, 11.02, 7.98, 2.44, 2.48, mats.furnitureMain);
-      // 东段 3 门青光玻璃手办/收纳高柜 (紧连转角，向南延展至小床北侧)
-      addGlassWardrobe(g, 10.48, 8.00, 11.02, 9.62, 2.48, '-x', mats, { doors: 3, rgbAccent: true });
+      if (!isOpenStudy) {
+        addBox(g, 8.48, 8.05, 10.85, 11.12, 0.015, 0.025, mats.rugGaming, false, true);
 
-      // 东墙南段：床头稳靠东侧实墙的 1.18m 悬浮休闲小床 (X: 9.12..11.02, Z: 9.94..11.12，南侧预留窗帘位，北侧与衣柜留出32cm余量)
-      addModernBed(g, 10.07, 10.53, 1.18, 1.90, -Math.PI / 2, mats, { quiltMat: mats.furnitureMain, throwMat: mats.rugGaming, rgbUnder: true });
-      addFramedArt(g, 11.02, 1.72, 10.53, 0.54, 0.68, -Math.PI / 2, 'cyber', mats);
+        // 西墙现代清爽白桌搭双电机电动升降电竞战区 (Z: 8.14..9.50)
+        (() => {
+          const legMat = mats.dividerFrame || mats.frame;
+          const innerMat = mats.champagneGold || mats.frame;
+          [8.28, 9.36].forEach(lz => {
+            const foot = makeBevelBox(0.66, 0.032, 0.08, 0.012, legMat);
+            foot.position.set(px(8.55), 0.041, pz(lz));
+            foot.castShadow = true;
+            foot.receiveShadow = true;
+            g.add(foot);
+            addBox(g, 8.50, lz - 0.042, 8.58, lz + 0.042, 0.055, 0.64, legMat);
+            addBox(g, 8.485, lz - 0.052, 8.595, lz + 0.052, 0.54, 0.63, mats.frame);
+          });
+          for (let si = 0; si < 8; si++) {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.036, 10), mats.frame);
+            ring.position.set(px(8.26 + Math.sin(si * 0.45) * 0.012), 0.06 + si * 0.075, pz(8.42));
+            g.add(ring);
+          }
 
-      // 南窗西角：奇数层放现代原木边几+绿植，偶数层让开直通 11.7㎡ 露台移门动线
-      if (!isEven) {
-        placeRealFurniture(g, './models/side_table_01/side_table_01_1k.gltf', {
-          x: 8.44, z: 10.80, y: 0.02, targetW: 0.42, targetD: 0.42, targetH: 0.48,
-          tintHex: 0xf7e7d4, liftEmissive: 0x3b2f23, liftIntensity: 0.22
+          const liftGrp = new THREE.Group();
+          [8.28, 9.36].forEach(lz => {
+            addBox(liftGrp, 8.508, lz - 0.034, 8.572, lz + 0.034, 0.28, 0.70, innerMat);
+          });
+          addBox(liftGrp, 8.46, 8.26, 8.62, 9.38, 0.68, 0.72, legMat);
+          addBox(liftGrp, 8.22, 8.40, 8.34, 9.24, 0.62, 0.70, mats.frame);
+
+          const liftDeskTop = makeBevelBox(0.72, 0.038, 1.36, 0.014, mats.furnitureMain);
+          liftDeskTop.position.set(px(8.55), 0.742, pz(8.82));
+          liftDeskTop.castShadow = true;
+          liftDeskTop.receiveShadow = true;
+          liftGrp.add(liftDeskTop);
+          const deskTrim = addBox(liftGrp, 8.19, 8.14, 8.90, 9.50, 0.715, 0.724, mats.furnitureWood);
+
+          const handset = addBox(liftGrp, 8.86, 9.22, 8.932, 9.38, 0.692, 0.722, legMat);
+          const handsetLed = addBox(liftGrp, 8.930, 9.245, 8.936, 9.305, 0.702, 0.714, mats.rgbCyan, false, false);
+
+          addBox(liftGrp, 8.32, 8.44, 8.80, 9.18, 0.760, 0.770, mats.frame);
+          addBox(liftGrp, 8.48, 8.56, 8.64, 8.98, 0.770, 0.795, mats.rgbCyan, false, false);
+          addBox(liftGrp, 8.52, 9.04, 8.62, 9.12, 0.770, 0.795, mats.rgbPurple, false, false);
+
+          addBox(liftGrp, 8.20, 8.63, 8.245, 8.69, 0.76, 1.08, legMat);
+          addBox(liftGrp, 8.21, 8.66, 8.25, 8.82, 0.99, 1.03, innerMat);
+          addBox(liftGrp, 8.21, 8.32, 8.29, 8.64, 0.99, 1.03, innerMat);
+          addBox(liftGrp, 8.24, 8.46, 8.28, 9.18, 0.86, 1.24, mats.frame);
+          addBox(liftGrp, 8.28, 8.48, 8.295, 9.16, 0.88, 1.22, mats.rgbCyan, false, false);
+          addBox(liftGrp, 8.28, 8.18, 8.32, 8.42, 0.84, 1.32, mats.frame);
+          addBox(liftGrp, 8.32, 8.20, 8.335, 8.40, 0.86, 1.30, mats.rgbPurple, false, false);
+          addBox(liftGrp, 8.17, 8.14, 8.20, 9.48, 0.72, 0.76, mats.rgbPurple, false, false);
+
+          addBox(liftGrp, 8.25, 9.22, 8.70, 9.46, 0.760, 1.22, mats.furnitureMain);
+          addBox(liftGrp, 8.28, 9.21, 8.68, 9.225, 0.785, 1.18, mats.glass, false, false);
+          [0.88, 1.00, 1.12].forEach((fy, idx) => {
+            const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 12), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
+            fan.rotation.x = Math.PI / 2;
+            fan.position.set(px(8.56), fy, pz(9.23));
+            liftGrp.add(fan);
+          });
+          placeRealFurniture(liftGrp, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
+            x: 8.36, z: 8.18, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI / 4, tintHex: 0xffffff
+          });
+          g.add(liftGrp);
+
+          registerDoor([liftDeskTop, deskTrim, handset, handsetLed], {
+            isOpen: false,
+            excludeFromAllDoors: true,
+            update: (t) => { liftGrp.position.y = 0.30 * t; }
+          });
+        })();
+
+        addHermanMillerAeron(g, 9.22, 8.82, -Math.PI / 2, mats);
+        addFramedArt(g, 8.18, 1.82, 8.55, 0.54, 0.70, Math.PI / 2, 'cyber', mats);
+        [[9.04, 1.72], [9.24, 1.84], [9.24, 1.58], [9.44, 1.72], [9.44, 1.98]].forEach(([hz, hy], idx) => {
+          const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.025, 6), idx % 2 === 0 ? mats.rgbCyan : mats.rgbPurple);
+          hex.rotation.z = Math.PI / 2;
+          hex.position.set(px(8.18), hy, pz(hz));
+          g.add(hex);
         });
-        placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
-          x: 8.44, z: 10.80, y: 0.50, targetW: 0.32, targetD: 0.32, targetH: 0.40, modernPot: true
+        addFramedJersey(g, 8.165, 1.84, 10.02, 0.76, 0.96, Math.PI / 2, mats);
+        addBeverageMiniFridge(8.18, 8.70, 9.54, 10.08, 0.96, 'east');
+
+        addGlassWardrobe(g, 9.40, 7.42, 10.46, 7.98, 2.48, '+z', mats, { doors: 2 });
+        addBox(g, 10.47, 7.42, 11.02, 7.98, 0.02, 2.44, mats.furnitureMain);
+        addBox(g, 10.47, 7.42, 11.02, 7.98, 2.44, 2.48, mats.furnitureMain);
+        addGlassWardrobe(g, 10.48, 8.00, 11.02, 9.62, 2.48, '-x', mats, { doors: 3, rgbAccent: true });
+
+        addModernBed(g, 10.07, 10.53, 1.18, 1.90, -Math.PI / 2, mats, { quiltMat: mats.furnitureMain, throwMat: mats.rugGaming, rgbUnder: true });
+        addFramedArt(g, 11.02, 1.72, 10.53, 0.54, 0.68, -Math.PI / 2, 'cyber', mats);
+
+        if (!isEven) {
+          placeRealFurniture(g, './models/side_table_01/side_table_01_1k.gltf', {
+            x: 8.44, z: 10.80, y: 0.02, targetW: 0.42, targetD: 0.42, targetH: 0.48,
+            tintHex: 0xf7e7d4, liftEmissive: 0x3b2f23, liftIntensity: 0.22
+          });
+          placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+            x: 8.44, z: 10.80, y: 0.50, targetW: 0.32, targetD: 0.32, targetH: 0.40, modernPot: true
+          });
+        }
+      } else {
+        // 4改3 纯开放式书房 (方案A)：大尺寸编织地毯 + 居中面向客厅电动升降大书桌 + Aeron 椅 + 东墙 3.6m 顶天立地高定书墙
+        addBox(g, 8.32, 7.75, 10.28, 10.95, 0.015, 0.025, mats.rugGaming, false, true);
+
+        // A) 居中面向客厅/西侧的双电机电动升降大书桌 (X: 8.68..9.44, Z: 8.35..9.95, 宽 1.60m × 深 0.76m)
+        (() => {
+          const legMat = mats.dividerFrame || mats.frame;
+          const innerMat = mats.champagneGold || mats.frame;
+          [8.52, 9.78].forEach(lz => {
+            const foot = makeBevelBox(0.68, 0.032, 0.08, 0.012, legMat);
+            foot.position.set(px(9.06), 0.041, pz(lz));
+            foot.castShadow = true;
+            foot.receiveShadow = true;
+            g.add(foot);
+            addBox(g, 9.02, lz - 0.042, 9.10, lz + 0.042, 0.055, 0.64, legMat);
+            addBox(g, 9.005, lz - 0.052, 9.115, lz + 0.052, 0.54, 0.63, mats.frame);
+          });
+
+          const liftGrp = new THREE.Group();
+          [8.52, 9.78].forEach(lz => {
+            addBox(liftGrp, 9.028, lz - 0.034, 9.092, lz + 0.034, 0.28, 0.70, innerMat);
+          });
+          addBox(liftGrp, 8.98, 8.50, 9.14, 9.80, 0.68, 0.72, legMat);
+          addBox(liftGrp, 8.78, 8.62, 8.88, 9.68, 0.62, 0.70, mats.frame);
+
+          const liftDeskTop = makeBevelBox(0.76, 0.038, 1.60, 0.014, mats.furnitureMain);
+          liftDeskTop.position.set(px(9.06), 0.742, pz(9.15));
+          liftDeskTop.castShadow = true;
+          liftDeskTop.receiveShadow = true;
+          liftGrp.add(liftDeskTop);
+          const deskTrim = addBox(liftGrp, 8.68, 8.35, 9.44, 9.95, 0.715, 0.724, mats.furnitureWood);
+
+          const handset = addBox(liftGrp, 9.38, 9.54, 9.455, 9.72, 0.692, 0.722, legMat);
+          const handsetLed = addBox(liftGrp, 9.450, 9.565, 9.462, 9.635, 0.702, 0.714, mats.rgbCyan, false, false);
+
+          // 鼠标垫 + RGB 键鼠 + 靠西沿双屏曲面显示器 (面对坐在东侧 X=9.82 的人)
+          addBox(liftGrp, 8.94, 8.76, 9.36, 9.52, 0.760, 0.770, mats.frame);
+          addBox(liftGrp, 9.08, 8.90, 9.22, 9.32, 0.770, 0.795, mats.rgbCyan, false, false);
+          addBox(liftGrp, 9.10, 9.38, 9.20, 9.46, 0.770, 0.795, mats.rgbPurple, false, false);
+
+          addBox(liftGrp, 8.71, 8.96, 8.75, 9.02, 0.76, 1.04, legMat);
+          addBox(liftGrp, 8.74, 8.80, 8.78, 9.50, 0.86, 1.22, mats.frame);
+          addBox(liftGrp, 8.78, 8.82, 8.795, 9.48, 0.88, 1.20, mats.rgbCyan, false, false);
+          addBox(liftGrp, 8.78, 8.50, 8.82, 8.75, 0.84, 1.26, mats.frame);
+          addBox(liftGrp, 8.82, 8.52, 8.835, 8.73, 0.86, 1.24, mats.rgbPurple, false, false);
+
+          // 白色海景房玻璃主机 + 机械臂台灯
+          addBox(liftGrp, 8.75, 9.58, 9.20, 9.84, 0.760, 1.20, mats.furnitureMain);
+          addBox(liftGrp, 8.78, 9.56, 9.18, 9.575, 0.785, 1.16, mats.glass, false, false);
+          placeRealFurniture(liftGrp, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
+            x: 8.84, z: 8.42, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI * 0.25, tintHex: 0xffffff
+          });
+          g.add(liftGrp);
+
+          registerDoor([liftDeskTop, deskTrim, handset, handsetLed], {
+            isOpen: false,
+            excludeFromAllDoors: true,
+            update: (t) => { liftGrp.position.y = 0.30 * t; }
+          });
+        })();
+
+        // 书桌东侧 Aeron 工学椅面向西侧客厅视野
+        addHermanMillerAeron(g, 9.82, 9.15, -Math.PI / 2, mats);
+        // 书桌正上方悬吊暖光现代吊灯
+        placeRealFurniture(g, './models/modern_ceiling_lamp_01/modern_ceiling_lamp_01_1k.gltf', {
+          x: 9.06, z: 9.15, y: 2.18, targetW: 0.56, targetD: 0.56, targetH: 0.56,
+          tintHex: 0xfffaf2, liftEmissive: 0x554c40, liftIntensity: 0.35
         });
+
+        // B) 东墙整面 3.6m 顶天立地定制书墙 (X: 10.48..11.02, Z: 7.38..11.06，集成冰吧 + 玻璃手办柜 + 亮灯开放书架 + 装裱球衣)
+        // 1) 北段：嵌入式可乐啤酒透明玻璃门冰吧 (Y: 0.02..0.985) + 上方悬浮暖光开放展示吊柜 (Y: 1.04..2.52，严密避让下方冰吧)
+        addBeverageMiniFridge(10.50, 11.02, 7.40, 7.94, 0.96, 'west');
+        addBox(g, 10.99, 7.38, 11.02, 7.98, 1.04, 2.52, mats.furnitureWood);
+        addBox(g, 10.50, 7.38, 11.02, 7.41, 1.04, 2.52, mats.furnitureMain);
+        addBox(g, 10.50, 7.95, 11.02, 7.98, 1.04, 2.52, mats.furnitureMain);
+        [1.04, 1.48, 1.92, 2.22, 2.49].forEach((uy, ui) => {
+          addBox(g, 10.50, 7.41, 10.99, 7.95, uy, uy + 0.028, mats.furnitureWood);
+          if (ui > 0) {
+            addBox(g, 10.55, 7.44, 10.58, 7.92, uy - 0.014, uy, mats.warmGlow, false, false);
+          }
+        });
+        [7.52, 7.60, 7.68].forEach((bz, bi) => {
+          addBox(g, 10.56, bz, 10.94, bz + 0.045, 1.508, 1.74, bi % 2 === 0 ? mats.fabricAccent : mats.furnitureMain, false, false);
+        });
+        // 2) 中北段 (Z: 8.00..9.48)：3门茶玻手办/藏品高柜
+        addGlassWardrobe(g, 10.48, 8.00, 11.02, 9.48, 2.52, '-x', mats, { doors: 3, rgbAccent: true });
+        // 3) 中南段 (Z: 9.50..11.06)：下部闭门地柜 + 中上部亮灯开放书架 + C位博物馆装裱球衣展示框
+        (() => {
+          const sx1 = 10.52, sx2 = 11.02, sz1 = 9.50, sz2 = 11.06, yTop = 2.52;
+          addBox(g, sx1 + 0.04, sz1, sx2, sz2, 0.02, 0.78, mats.furnitureMain); // 下部掩门地柜
+          addBox(g, sx1, sz1, sx2, sz2, 0.78, 0.81, mats.furnitureWood); // 腰线暖木台面
+          addBox(g, sx2 - 0.03, sz1, sx2, sz2, 0.81, yTop, mats.furnitureWood); // 暖木背板
+          addBox(g, sx1, sz1, sx2, sz1 + 0.03, 0.81, yTop, mats.furnitureMain);
+          addBox(g, sx1, sz2 - 0.03, sx2, sz2, 0.81, yTop, mats.furnitureMain);
+          addBox(g, sx1, sz1, sx2, sz2, yTop - 0.03, yTop, mats.furnitureMain);
+          // 顶部两层开放书架 + 下侧隔格与暖光灯带
+          [1.92, 2.22].forEach(sy => {
+            addBox(g, sx1 + 0.02, sz1 + 0.03, sx2 - 0.03, sz2 - 0.03, sy, sy + 0.025, mats.furnitureWood);
+            addBox(g, sx1 + 0.06, sz1 + 0.06, sx1 + 0.09, sz2 - 0.06, sy - 0.014, sy, mats.warmGlow, false, false);
+          });
+          addBox(g, sx1 + 0.06, sz1 + 0.06, sx1 + 0.09, sz2 - 0.06, yTop - 0.046, yTop - 0.03, mats.warmGlow, false, false);
+          // 开放书架精装书册
+          [[9.66, 1.945, 2.16], [9.73, 1.945, 2.14], [9.80, 1.945, 2.18], [10.45, 2.245, 2.46], [10.52, 2.245, 2.43], [10.60, 2.245, 2.47]].forEach(([bz, by1, by2], bi) => {
+            addBox(g, sx1 + 0.08, bz, sx2 - 0.08, bz + 0.05, by1, by2, bi % 2 === 0 ? mats.fabricAccent : mats.furnitureMain, false, false);
+          });
+          // C位装裱球衣展示框 (Z=10.28, Y=1.36)
+          addFramedJersey(g, 10.97, 1.36, 10.28, 0.72, 0.92, -Math.PI / 2, mats);
+        })();
+
+        // C) 书房南侧装饰绿植 (偶数层避开推拉门走道放在东角，奇数层紧邻南向落地窗搭配圆几)
+        if (!isEven) {
+          placeRealFurniture(g, './models/side_table_01/side_table_01_1k.gltf', {
+            x: 10.10, z: 10.74, y: 0.02, targetW: 0.42, targetD: 0.42, targetH: 0.48,
+            tintHex: 0xf7e7d4, liftEmissive: 0x3b2f23, liftIntensity: 0.22
+          });
+          placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+            x: 10.10, z: 10.74, y: 0.50, targetW: 0.32, targetD: 0.32, targetH: 0.40, modernPot: true
+          });
+        } else {
+          placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+            x: 10.16, z: 10.88, y: 0.02, targetW: 0.40, targetD: 0.40, targetH: 0.52, modernPot: true
+          });
+        }
       }
 
       // 9) 次卧 3 (浅色现代客房：编织地毯 + 意式软包双人床 + 实木床头柜/蘑菇灯 + 1.4m 玻璃门衣柜 + 展示收纳书架 + 浅白书桌椅)
@@ -3700,7 +3898,7 @@
         const upperGrp = new THREE.Group();
         _suppressInteractive = true;
         try {
-          upperGrp.add(buildStructure(mats, unitTag, upperType));
+          upperGrp.add(buildStructure(mats, unitTag, upperType, '4bed'));
           upperGrp.add(buildBalcony(mats, unitTag, upperType));
           upperGrp.add(buildCeiling(mats, upperType));
         } finally {
@@ -3930,8 +4128,12 @@
         addDimLine(g, new THREE.Vector3(px(-14.7), y, pz(15.55)), new THREE.Vector3(px(14.7), y, pz(15.55)), '双拼总宽 29400mm');
       }
       addDimLine(g, new THREE.Vector3(dx(0), y, pz(STATE.floorType === 'odd' ? 14.35 : 11.85)), new THREE.Vector3(dx(3.3), y, pz(STATE.floorType === 'odd' ? 14.35 : 11.85)), '3300');
-      addDimLine(g, new THREE.Vector3(dx(3.3), y, pz(12.65)), new THREE.Vector3(dx(8.1), y, pz(12.65)), '4800');
-      addDimLine(g, new THREE.Vector3(dx(8.1), y, pz(11.85)), new THREE.Vector3(dx(11.1), y, pz(11.85)), '3000');
+      if (STATE.layoutMode === '3bed_open') {
+        addDimLine(g, new THREE.Vector3(dx(3.3), y, pz(12.65)), new THREE.Vector3(dx(11.1), y, pz(12.65)), '4改3 大横厅总面宽 7800');
+      } else {
+        addDimLine(g, new THREE.Vector3(dx(3.3), y, pz(12.65)), new THREE.Vector3(dx(8.1), y, pz(12.65)), '4800');
+        addDimLine(g, new THREE.Vector3(dx(8.1), y, pz(11.85)), new THREE.Vector3(dx(11.1), y, pz(11.85)), '3000');
+      }
       addDimLine(g, new THREE.Vector3(dx(11.1), y, pz(12.65)), new THREE.Vector3(dx(14.7), y, pz(12.65)), '3600');
       if (STATE.floorType === 'even') {
         addDimLine(g, new THREE.Vector3(dx(8.1), y, pz(14.35)), new THREE.Vector3(dx(12.01), y, pz(14.35)), '露台至主卧竖挺 3910');
@@ -4945,9 +5147,10 @@
 
     function updateFloorUI() {
       const isEven = STATE.floorType === 'even';
-      const title = isEven
-        ? '嘉宏·万流江宁 143㎡ 偶数层 3D 造型图'
-        : '嘉宏·万流江宁 143㎡ 奇数层 3D 造型图';
+      const isOpen = STATE.layoutMode === '3bed_open';
+      const title = (isEven
+        ? '嘉宏·万流江宁 143㎡ 偶数层'
+        : '嘉宏·万流江宁 143㎡ 奇数层') + (isOpen ? ' (4改3 大横厅)' : '') + ' 3D 造型图';
       document.title = title + ' (层高 3.15m)';
       const hudTitle = document.getElementById('hudTitle');
       const hudSub = document.getElementById('hudSubtitle');
@@ -4956,9 +5159,15 @@
       const upperWrap = document.getElementById('upperModeWrap');
       if (hudTitle) hudTitle.textContent = title;
       if (hudSub) {
-        hudSub.textContent = isEven
-          ? '4室2厅2卫 · 建面 143㎡ / 套内 108.6㎡ / 赠送 27.9㎡ (实得率 95%) · 轴网 14.7m × 14.0m'
-          : '4室2厅2卫 · 建面 143㎡ / 套内 108.7㎡ / 赠送 25.9㎡ (实得率 94%) · 轴网 14.7m × 14.0m';
+        if (isOpen) {
+          hudSub.textContent = isEven
+            ? '3室2厅2卫 (4改3) · 7.80m 大横厅开放书房 + 11.7㎡露台 · 建面 143㎡ / 套内 108.6㎡ / 赠送 27.9㎡ (实得率 95%)'
+            : '3室2厅2卫 (4改3) · 7.80m 大横厅开放书房 + 9.8㎡露台 · 建面 143㎡ / 套内 108.7㎡ / 赠送 25.9㎡ (实得率 94%)';
+        } else {
+          hudSub.textContent = isEven
+            ? '4室2厅2卫 · 建面 143㎡ / 套内 108.6㎡ / 赠送 27.9㎡ (实得率 95%) · 轴网 14.7m × 14.0m'
+            : '4室2厅2卫 · 建面 143㎡ / 套内 108.7㎡ / 赠送 25.9㎡ (实得率 94%) · 轴网 14.7m × 14.0m';
+        }
       }
       if (terraceBtn) terraceBtn.textContent = isEven ? '11.7㎡ 挑空露台' : '9.8㎡ 挑空露台';
       if (upperLbl) upperLbl.textContent = isEven ? '叠加奇数上层 (6.3m错层)' : '叠加偶数上层 (6.3m错层)';
@@ -4978,6 +5187,13 @@
         b.classList.toggle('text-slate-300', !active);
         b.classList.toggle('hover:bg-white/10', !active);
       });
+      document.querySelectorAll('.layout-btn').forEach(b => {
+        const active = b.dataset.layout === STATE.layoutMode;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-300', !active);
+        b.classList.toggle('hover:bg-white/10', !active);
+      });
       document.querySelectorAll('.umode-btn').forEach(b => {
         const active = b.dataset.umode === STATE.upperMode;
         b.classList.toggle('bg-emerald-600', active);
@@ -4991,6 +5207,19 @@
       btn.addEventListener('click', () => {
         if (STATE.floorType === btn.dataset.floor) return;
         STATE.floorType = btn.dataset.floor;
+        updateFloorUI();
+        rebuildScene();
+        if (inspectedRoom) {
+          const updatedRoom = getRooms().find(item => item.id === inspectedRoom.room.id);
+          if (updatedRoom) showInspector(updatedRoom, inspectedRoom.unit);
+        }
+      });
+    });
+
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (STATE.layoutMode === btn.dataset.layout) return;
+        STATE.layoutMode = btn.dataset.layout;
         updateFloorUI();
         rebuildScene();
         if (inspectedRoom) {
