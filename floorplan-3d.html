@@ -1863,7 +1863,7 @@
         { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，享 2.7㎡ 大飘窗与独立主卫' }
       ],
       even: [
-        { id: 'bed1', name: '次卧 1 (飘窗儿童房)', area: '12.6㎡', gift: '含2.1㎡全赠送飘窗', tagCls: 'gift-full', cx: 1.85, cz: 8.85, note: '3.30m 开间南向全明儿童房（南侧独享 2.1㎡ 全赠送飘窗卡座 + 1.2m 悬浮单人床 + 东墙学习书桌与茶玻吊柜 + 1.25m 立式钢琴 + 通顶3门茶玻衣柜）' },
+        { id: 'bed1', name: '次卧 1 (儿童房)', area: '12.6㎡', gift: '含2.1㎡飘窗位·通顶落地窗', tagCls: 'gift-full', cx: 1.85, cz: 9.0, note: '3.30m 开间南向全明儿童房（南端设全屋同款通顶巨幕落地窗 + 1.2m 悬浮单人床 + 东墙 1.4m 学习书桌与茶玻吊柜 + 1.46m 立式钢琴 + 通顶3门茶玻衣柜）' },
         { id: 'terrace', name: '南中空中大露台', area: '11.7㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 9.95, cz: 12.95, note: '偶数层全赠送 11.7㎡ 挑空大露台（直连次卧2与客厅阳台，东侧护栏精准对接主卧南窗格构交接竖挺 X=12.01m：藤编吊床+休闲椅 Lounge + 电子篝火圆几 + 南向高脚观景吧台 + 户外精酿冰吧）' },
         { id: 'bed2', name: '次卧 2 (直通大露台)', area: '11.1㎡', gift: '套内·连11.7㎡露台', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向卧室/电竞房（偶数层取消飘窗，套内增至 11.1㎡，南侧通顶落地移门直通 11.7㎡ 空中大露台）' },
         { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，玻璃布局与奇数层完全一致（左窄开启扇与右巨幕玻璃交接于 X=12.01m，露台东沿刚好收口于该竖挺交接处）' }
@@ -2136,32 +2136,6 @@
       addBox(parent, x1 + 0.14, zOut - 0.01, x2 - 0.14, zOut + 0.05, winTop - 0.04, winTop, mats.frame);
       const mid = (x1 + x2) / 2;
       addBox(parent, mid - 0.025, zOut - 0.01, mid + 0.025, zOut + 0.05, sillH + 0.05, winTop, mats.frame);
-    }
-
-    // 南向真·飘窗构建 helper (偶数层 次卧1 2.1㎡ 南向飘窗，顶部带反梁挑板)
-    function addBayWindowSouth(parent, x1, x2, zIn, zOut, wallH, mats) {
-      const sillH = 0.48;
-      const winTop = 2.60;
-      const zGlass = zOut - 0.04;
-      // 飘窗实体底座与石材飘窗台面
-      addBox(parent, x1, zIn, x2, zOut, 0.0, sillH, mats.wallExt);
-      addBox(parent, x1 + 0.16, zIn - 0.02, x2 - 0.06, zOut - 0.06, sillH, sillH + 0.045, mats.sillStone);
-      // 顶部实墙挑檐/反梁
-      addBox(parent, x1, zIn, x2, zOut, winTop, wallH, mats.wallExt);
-      // 左右实体侧壁 (严密贴合外墙与次卧1东墙)
-      addBox(parent, x1, zIn, x1 + 0.20, zOut, sillH, winTop, mats.wallExt);
-      addBox(parent, x2 - 0.16, zIn, x2 - 0.06, zOut, sillH, winTop, mats.wallExt);
-      // 南侧断桥铝高透窗与左窄平开扇
-      const gL = x1 + 0.20;
-      const gR = x2 - 0.16;
-      const mullionX = gL + 0.74;
-      addBox(parent, gL, zGlass - 0.015, gR, zGlass + 0.015, sillH + 0.045, winTop, mats.glass, false, false);
-      addBox(parent, gL, zGlass - 0.025, gR, zGlass + 0.025, sillH + 0.045, sillH + 0.085, mats.frame);
-      addBox(parent, gL, zGlass - 0.025, gR, zGlass + 0.025, winTop - 0.04, winTop, mats.frame);
-      addBox(parent, gL, zGlass - 0.025, gL + 0.04, zGlass + 0.025, sillH + 0.045, winTop, mats.frame);
-      addBox(parent, gR - 0.04, zGlass - 0.025, gR, zGlass + 0.025, sillH + 0.045, winTop, mats.frame);
-      addBox(parent, mullionX - 0.022, zGlass - 0.025, mullionX + 0.022, zGlass + 0.025, sillH + 0.045, winTop, mats.frame);
-      addBox(parent, mullionX - 0.032, zGlass - 0.04, mullionX - 0.012, zGlass + 0.03, 1.32, 1.48, mats.frame);
     }
 
     // 露台弧形转角玻璃护栏共用构造器
@@ -2635,18 +2609,18 @@
         });
       })();
 
-      // 次卧1 外墙：西侧与北侧转角外皮齐平拉直无缺角，南向：奇数层通往露台落地移门 / 偶数层 2.1㎡ 南向飘窗
+      // 次卧1 外墙：西侧与北侧转角外皮齐平拉直无缺角，南向：奇数层通往露台落地移门 / 偶数层通顶巨幕落地窗
       addWallX(g, 7.75, EXT, 0.0, 1.30, H, mats.wallExt, mats);
       addWallZ(g, 1.20, EXT, 6.04, 7.65, H, mats.wallExt, mats);
+      addWallZ(g, 0.10, EXT, 7.85, 11.35, H, mats.wallExt, mats);
       if (!isEven) {
-        addWallZ(g, 0.10, EXT, 7.85, 11.35, H, mats.wallExt, mats);
         // 次卧1南墙通往露台 (Z=11.45, X: 0..3.36) -> 通顶落地推拉门
         addWallX(g, 11.45, EXT, 0.0, 3.36, H, mats.wallExt, mats, [
           { xStart: 0.35, xEnd: 2.95, sillH: 0.0, topH: 2.75, type: 'sliding' }
         ]);
       } else {
-        addWallZ(g, 0.10, EXT, 7.85, 10.75, H, mats.wallExt, mats);
-        addBayWindowSouth(g, 0.0, 3.30, 10.75, 11.45, H, mats);
+        // 偶数层次卧1南端：与全屋无露台房间一致的“下横固定+上窄平开+巨幕大玻璃”落地窗
+        addEnclosedFacadeX(g, 0.0, 3.30, 11.35, 11.45, H, mats, { casementSide: 'left', casementW: 0.78 });
       }
 
       // 北区三室/卫：客卫/主卫做真·内凹飘窗（无内墙双层窗阻隔），次卧3 为一路到底通顶落地窗
@@ -3106,11 +3080,11 @@
         x: 14.12, z: 11.65, y: 0.02, targetW: 0.65, targetD: 0.65, targetH: 1.25, modernPot: true
       });
 
-      // 7) 次卧 1 -> 南向全明儿童房 (偶数层带 2.1㎡ 南向飘窗卡座，家具紧凑北移让出飘窗)
-      const b1BedZ = isEven ? 8.38 : 8.50;
-      const b1TblZ = isEven ? 9.18 : 9.36;
-      const b1DeskShift = isEven ? -0.40 : 0.0;
-      addBox(g, 0.24, 7.90, 2.38, isEven ? 10.50 : 10.95, 0.015, 0.025, mats.rugSoft, false, true);
+      // 7) 次卧 1 -> 南向全明儿童房 (奇/偶数层均拥有完整南向全明落地窗，软装保持通透舒展布局)
+      const b1BedZ = 8.50;
+      const b1TblZ = 9.36;
+      const b1DeskShift = 0.0;
+      addBox(g, 0.24, 7.90, 2.38, 10.95, 0.015, 0.025, mats.rugSoft, false, true);
       addModernBed(g, 1.20, b1BedZ, 1.20, 1.96, Math.PI / 2, mats, { quiltMat: mats.furnitureMain, throwMat: mats.fabricAccent });
       addFramedArt(g, 0.22, 1.76, b1BedZ, 0.68, 0.82, Math.PI / 2, 'botanical', mats);
       placeRealFurniture(g, './models/side_table_01/side_table_01_1k.gltf', {
@@ -3119,24 +3093,10 @@
       });
       addBedsideLamp(g, 0.45, b1TblZ, 0.525, mats);
 
-      if (isEven) {
-        // 偶数层 次卧1 2.1㎡ 南飘窗柔软座垫与抱枕
-        const b1BayPad = makeBevelBox(2.86, 0.075, 0.56, 0.03, mats.fabricWarm);
-        b1BayPad.position.set(px(1.66), 0.56, pz(11.08));
-        b1BayPad.castShadow = true; b1BayPad.receiveShadow = true;
-        const b1PilL = makeBevelBox(0.32, 0.30, 0.12, 0.04, mats.fabricAccent);
-        b1PilL.position.set(px(0.40), 0.72, pz(11.12));
-        b1PilL.rotation.set(-0.22, 0.35, -0.14);
-        const b1PilR = makeBevelBox(0.32, 0.30, 0.12, 0.04, mats.fabricAccent);
-        b1PilR.position.set(px(2.90), 0.72, pz(11.12));
-        b1PilR.rotation.set(-0.22, -0.35, 0.14);
-        g.add(b1BayPad, b1PilL, b1PilR);
-      }
-
-      // 西墙南段：现代立式钢琴 + 背板静音毡 + 88键黑白琴键/乐谱架/三踏板 + 奶油软包琴凳
+      // 西墙南段：1.46m 现代立式钢琴 + 背板静音毡 + 88键黑白琴键/乐谱架/三踏板 + 奶油软包琴凳
       (() => {
-        const z1 = isEven ? 9.48 : 9.72;
-        const z2 = isEven ? 10.68 : 11.18;
+        const z1 = 9.72;
+        const z2 = 11.18;
         const cz = (z1 + z2) / 2;
         const darkBody = mats.dividerFrame || mats.frame;
         addBox(g, 0.205, z1 + 0.02, 0.22, z2 - 0.02, 0.04, 1.18, mats.rugSoft, false, false); // 背墙静音减震垫
@@ -3154,8 +3114,7 @@
         addBox(g, 0.55, z2 - 0.06, 0.81, z2, 0.76, 0.83, darkBody);
         // 白键与分组黑键
         addBox(g, 0.59, z1 + 0.06, 0.79, z2 - 0.06, 0.76, 0.788, mats.furnitureMain);
-        const octCount = isEven ? 4 : 5;
-        for (let oct = 0; oct < octCount; oct++) {
+        for (let oct = 0; oct < 5; oct++) {
           const baseZ = z1 + 0.10 + oct * 0.245;
           [0.015, 0.05, 0.115, 0.15, 0.185].forEach(kOff => {
             if (baseZ + kOff + 0.02 < z2 - 0.08) {
@@ -3173,16 +3132,16 @@
         sheet.rotation.z = 0.14;
         g.add(sheet);
         // 软包双人琴凳 (X: 0.90..1.24)
-        const benchPad = makeBevelBox(0.34, 0.065, isEven ? 0.64 : 0.74, 0.02, mats.fabricWarm);
+        const benchPad = makeBevelBox(0.34, 0.065, 0.74, 0.02, mats.fabricWarm);
         benchPad.position.set(px(1.07), 0.45, pz(cz));
         g.add(benchPad);
-        const bOff = isEven ? 0.27 : 0.32;
+        const bOff = 0.32;
         [[0.93, cz - bOff], [1.21, cz - bOff], [0.93, cz + bOff], [1.21, cz + bOff]].forEach(([lx, lz]) => {
           addBox(g, lx - 0.018, lz - 0.018, lx + 0.018, lz + 0.018, 0.02, 0.42, darkBody);
         });
       })();
       placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
-        x: 0.40, z: isEven ? 9.64 : 9.90, y: 1.235, targetW: 0.28, targetD: 0.28, targetH: 0.35, modernPot: true
+        x: 0.40, z: 9.90, y: 1.235, targetW: 0.28, targetD: 0.28, targetH: 0.35, modernPot: true
       });
 
       // 东墙南段学习区：1.40m 浅色儿童学习书桌 + 学习椅 + 护眼机械臂台灯 + 墙上带灯带吊柜书架
@@ -3197,7 +3156,7 @@
         tintHex: 0xfffaf3, liftEmissive: 0x475569, liftIntensity: 0.30
       });
       placeRealFurniture(g, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
-        x: 3.06, z: 9.64 + b1DeskShift, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: -Math.PI * 0.75, tintHex: 0xffffff
+        x: 3.06, z: 9.64 + b1DeskShift, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI * 0.75, tintHex: 0xffffff
       });
       // 书桌上方高定悬浮玻璃展示吊柜 (香槟金窄铝框可开合茶玻门 + 柜内多层暖光灯带 + 底部学习灯条)
       (() => {
@@ -3387,7 +3346,7 @@
             liftGrp.add(fan);
           });
           placeRealFurniture(liftGrp, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
-            x: 8.36, z: 8.18, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI / 4, tintHex: 0xffffff
+            x: 8.36, z: 8.18, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: -Math.PI * 0.75, tintHex: 0xffffff
           });
           g.add(liftGrp);
 
@@ -3476,7 +3435,7 @@
           addBox(liftGrp, 8.75, 9.58, 9.20, 9.84, 0.760, 1.20, mats.furnitureMain);
           addBox(liftGrp, 8.78, 9.56, 9.18, 9.575, 0.785, 1.16, mats.glass, false, false);
           placeRealFurniture(liftGrp, './models/desk_lamp_arm_01/desk_lamp_arm_01_1k.gltf', {
-            x: 8.84, z: 8.42, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: Math.PI * 0.25, tintHex: 0xffffff
+            x: 8.84, z: 8.42, y: 0.76, targetW: 0.32, targetD: 0.32, targetH: 0.44, rotY: -Math.PI * 0.75, tintHex: 0xffffff
           });
           g.add(liftGrp);
 
