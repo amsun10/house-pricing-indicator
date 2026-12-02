@@ -284,12 +284,37 @@
     <span>点击标签 / 双击直达</span>
   </div>
 
+  <!-- 漫游 2D 户型小地图 (左下角) -->
+  <div id="walkMiniMapWrap" class="fixed bottom-3 left-3 z-20 hidden bg-slate-900/90 backdrop-blur-md text-slate-100 rounded-2xl border border-white/15 shadow-2xl p-2.5 select-none">
+    <div class="flex items-center justify-between gap-3 mb-1.5 px-0.5">
+      <div class="flex items-center gap-1.5">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="walkMiniMapTitle" class="text-[11px] font-bold text-slate-200">户型定位雷达</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-[10px] text-slate-400">点击房间直达</span>
+        <button id="toggleMiniMapBtn" class="text-[10px] text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5">收起</button>
+      </div>
+    </div>
+    <canvas id="walkMiniMap" class="rounded-xl bg-slate-950/90 border border-white/10 cursor-pointer block"></canvas>
+  </div>
+
   <!-- 漫游 HUD -->
-  <div id="walkHud" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden flex flex-col items-center gap-2">
-    <div class="bg-slate-900/90 backdrop-blur-md text-white px-4 py-2 rounded-2xl border border-emerald-400/30 shadow-2xl flex items-center gap-3 text-xs">
-      <span class="text-emerald-300 font-semibold">🚶 第一人称漫游 (防穿墙 · 1.65m)</span>
-      <span class="text-slate-300">W/S 前进后退 · A/D 方向键左右转头 · Q/E 平移 · 拖拽环顾 · 点击门可开关</span>
-      <button id="exitWalkBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white font-medium">退出漫游</button>
+  <div id="walkHud" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 hidden flex flex-col items-center gap-2 max-w-[95vw]">
+    <div class="bg-slate-900/92 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl border border-emerald-400/35 shadow-2xl flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs">
+      <div class="flex items-center gap-1.5">
+        <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold" id="walkLocBadge">📍 客餐厅</span>
+        <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-400/25 font-mono text-[11px]" id="walkCompassBadge">🧭 北 ↑</span>
+      </div>
+      <div class="h-3.5 w-px bg-white/15 hidden sm:block"></div>
+      <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10" title="漫游镜头广角（越大空间越开阔、越不易感到比例偏大）">
+        <span class="text-[10px] text-slate-400 pl-1.5 pr-0.5">视野</span>
+        <button data-wfov="58" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">58°</button>
+        <button data-wfov="68" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] bg-emerald-600 text-white font-semibold transition">68°</button>
+        <button data-wfov="78" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">78°</button>
+      </div>
+      <span class="text-[11px] text-slate-400 hidden lg:inline">W/S 走 · A/D 转头 · Q/E 平移 · Shift 加速 · 拖拽环顾 · 点门开关</span>
+      <button id="exitWalkBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-white font-medium transition">退出漫游 (Esc)</button>
     </div>
     <!-- 方向键辅助（触控/鼠标可点） -->
     <div class="grid grid-cols-3 gap-1 bg-slate-900/75 p-1.5 rounded-xl border border-white/10">
@@ -1315,6 +1340,7 @@
       showHeightBar: true,
       measureMode: false,
       walkMode: false,
+      walkFov: 68,
       sunHour: 10.5,
       season: 'equinox'
     };
@@ -1743,6 +1769,24 @@
       { id: 'hallway', name: '过道', area: '3.6㎡', gift: '套内', tagCls: '', cx: 9.6, cz: 6.72, note: '动静分区过道，串联双卧与客卫' },
       { id: 'bed2', name: '南向电竞书房 (次卧2)', area: '9.1㎡', gift: '含2.1㎡飘窗', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向电竞书房（东北角3.2m延米 L型通顶玻璃衣柜+手办柜 / 西墙可点击升降1.36m双屏RGB电动升降桌 + Herman Miller Aeron 人体工学椅 / 桌旁可乐啤酒透明冰吧小冰箱 + 博物馆级装裱球衣展示框 / 东墙靠实墙1.18m悬浮小床）' },
       { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，享 2.7㎡ 大飘窗与独立主卫' }
+    ];
+
+    // 精确二维平面区域定义（用于漫游实时房间定位与 2D 户型小地图渲染，坐标系与东户一致）
+    const ROOM_ZONES = [
+      { id: 'elevator', short: '电梯厅', rects: [[0.0, 0.0, 2.30, 2.09]], fill: 'rgba(100,116,139,0.22)' },
+      { id: 'foyer', short: '入户', rects: [[1.20, 0.0, 5.30, 3.80], [2.35, -0.35, 5.20, 0.0]], fill: 'rgba(99,102,241,0.16)' },
+      { id: 'utility', short: '家政间', rects: [[5.30, 0.0, 8.10, 1.55]], fill: 'rgba(244,63,94,0.16)' },
+      { id: 'kitchen', short: '厨房', rects: [[5.30, 1.55, 8.10, 3.80]], fill: 'rgba(56,189,248,0.16)' },
+      { id: 'storage', short: '八百库', rects: [[2.34, 4.44, 3.30, 6.10]], fill: 'rgba(245,158,11,0.24)' },
+      { id: 'living', short: '客餐厅', rects: [[3.30, 3.80, 8.10, 12.25]], fill: 'rgba(99,102,241,0.18)' },
+      { id: 'bed1', short: '儿童房', rects: [[1.20, 6.10, 3.30, 11.45], [0.0, 7.75, 1.20, 11.45]], fill: 'rgba(148,163,184,0.16)' },
+      { id: 'terrace', short: '露台', rects: [[0.0, 11.45, 3.30, 14.00]], fill: 'rgba(16,185,129,0.22)' },
+      { id: 'bath_guest', short: '客卫', rects: [[8.10, 2.50, 9.90, 6.10]], fill: 'rgba(56,189,248,0.15)' },
+      { id: 'bed3', short: '次卧3', rects: [[9.90, 2.50, 13.00, 6.10]], fill: 'rgba(148,163,184,0.16)' },
+      { id: 'bath_master', short: '主卫', rects: [[13.00, 2.60, 14.70, 6.10]], fill: 'rgba(56,189,248,0.15)' },
+      { id: 'hallway', short: '过道', rects: [[8.10, 6.10, 11.10, 7.35]], fill: 'rgba(99,102,241,0.14)' },
+      { id: 'bed2', short: '电竞房', rects: [[8.10, 7.35, 11.10, 11.35]], fill: 'rgba(168,85,247,0.18)' },
+      { id: 'master', short: '主卧', rects: [[11.10, 6.10, 14.70, 12.20]], fill: 'rgba(148,163,184,0.18)' }
     ];
 
     // =========================================================================
@@ -3797,9 +3841,10 @@
       westUpperGhostGroup.visible = STATE.showUpperGhost;
       ceilingGroup.visible = STATE.showCeiling;
       westCeilingGroup.visible = STATE.showCeiling;
-      labelGroup.visible = STATE.showLabels;
-      dimGroup.visible = STATE.showDims;
-      heightBarGroup.visible = STATE.showHeightBar;
+      // 漫游模式下自动隐藏会穿墙透视的悬浮文字标签与标尺，避免干扰室内空间感
+      labelGroup.visible = STATE.showLabels && !STATE.walkMode;
+      dimGroup.visible = STATE.showDims && !STATE.walkMode;
+      heightBarGroup.visible = STATE.showHeightBar && !STATE.walkMode;
 
       const badgeEl = document.getElementById('inactiveUnitBadgeTitle');
       if (badgeEl) {
@@ -3809,6 +3854,9 @@
       }
       document.getElementById('heightBadge').textContent =
         STATE.heightMode === 'structural' ? '层高 3.15m · 净高 3.00m' : '层高 3.15m · 全高建模';
+      if (STATE.walkMode && typeof updateWalkTelemetry === 'function') {
+        updateWalkTelemetry();
+      }
     }
 
     function updateSunlight() {
@@ -3876,9 +3924,13 @@
         pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hoverHits = raycaster.intersectObjects(interactiveDoors, false).filter(h => isObjVisible(h.object));
-        renderer.domElement.style.cursor = hoverHits.length > 0 ? 'pointer' : '';
+        if (hoverHits.length > 0) {
+          renderer.domElement.style.cursor = 'pointer';
+        } else {
+          renderer.domElement.style.cursor = STATE.walkMode ? 'grab' : '';
+        }
       } else {
-        renderer.domElement.style.cursor = '';
+        renderer.domElement.style.cursor = walkState.dragging ? 'grabbing' : '';
       }
     });
 
@@ -4059,8 +4111,13 @@
     }
 
     // 漫游与防穿墙碰撞系统
-    const walkState = { yaw: 0, pitch: 0, keys: {}, dragging: false, lastX: 0, lastY: 0 };
-    const WALK_RADIUS = 0.20;
+    const walkState = {
+      yaw: 0, pitch: 0,
+      targetYaw: 0, targetPitch: 0,
+      velX: 0, velZ: 0,
+      keys: {}, dragging: false, lastX: 0, lastY: 0
+    };
+    const WALK_RADIUS = 0.17;
     const WALK_PROBE_HEIGHTS = [0.50, 1.15];
     const WALK_RAY_DIRS = Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI * 2;
@@ -4070,6 +4127,231 @@
     const _walkOrigin = new THREE.Vector3();
     const _sweepDir = new THREE.Vector3();
     const _pushVec = new THREE.Vector3();
+
+    const COMPASS_DIRS = [
+      ['北 ↑', 0],
+      ['东北 ↗', 45],
+      ['东 →', 90],
+      ['东南 ↘', 135],
+      ['南 ↓', 180],
+      ['西南 ↙', -135],
+      ['西 ←', -90],
+      ['西北 ↖', -45]
+    ];
+
+    function getCompassLabel(yaw) {
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const deg = Math.atan2(fx, -fz) * 180 / Math.PI; // 0=北(-Z), 90=东(+X), ±180=南(+Z), -90=西(-X)
+      let best = COMPASS_DIRS[0][0];
+      let bestDiff = 999;
+      for (const [label, targetDeg] of COMPASS_DIRS) {
+        let diff = Math.abs(deg - targetDeg);
+        if (diff > 180) diff = 360 - diff;
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = label;
+        }
+      }
+      return best;
+    }
+
+    function getWalkLocation(wx, wz) {
+      const ux = wx + OX;
+      const uz = wz + OZ;
+      const inWest = STATE.showWest && (!STATE.showEast || ux < 0);
+      const lx = inWest ? -ux : ux;
+      const lz = uz;
+      const unitLabel = isTwinMode()
+        ? (inWest ? '西户(镜像)' : '东户')
+        : (inWest ? '西户' : '东户');
+
+      let matched = null;
+      for (const z of ROOM_ZONES) {
+        for (const [x1, z1, x2, z2] of z.rects) {
+          if (lx >= x1 - 0.05 && lx <= x2 + 0.05 && lz >= z1 - 0.05 && lz <= z2 + 0.05) {
+            matched = z;
+            break;
+          }
+        }
+        if (matched) break;
+      }
+
+      if (!matched) {
+        let bestDist = 2.2;
+        for (const r of ROOMS) {
+          const d = Math.hypot(lx - r.cx, lz - r.cz);
+          if (d < bestDist) {
+            bestDist = d;
+            matched = ROOM_ZONES.find(z => z.id === r.id) || null;
+          }
+        }
+      }
+
+      const roomMeta = matched ? ROOMS.find(r => r.id === matched.id) : null;
+      return {
+        unit: inWest ? 'west' : 'east',
+        unitLabel,
+        roomId: matched ? matched.id : null,
+        roomName: roomMeta ? roomMeta.name : '入户/过道区',
+        ux,
+        uz
+      };
+    }
+
+    let miniMapGeom = null;
+    function drawWalkMiniMap(loc = null) {
+      const canvas = document.getElementById('walkMiniMap');
+      if (!canvas) return;
+      const info = loc || getWalkLocation(camera.position.x, camera.position.z);
+      const twin = isTwinMode();
+      const cssW = twin ? 276 : 194;
+      const cssH = twin ? 148 : 192;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        canvas.style.width = cssW + 'px';
+        canvas.style.height = cssH + 'px';
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const minUx = STATE.showWest ? -14.70 : 0.0;
+      const maxUx = STATE.showEast ? 14.70 : 0.0;
+      const minUz = -0.45;
+      const maxUz = 14.15;
+      const spanX = maxUx - minUx;
+      const spanZ = maxUz - minUz;
+      const pad = 10;
+      const scale = Math.min((cssW - pad * 2) / spanX, (cssH - pad * 2) / spanZ);
+      const padX = (cssW - spanX * scale) / 2;
+      const padY = (cssH - spanZ * scale) / 2;
+      miniMapGeom = { minUx, maxUx, minUz, maxUz, scale, padX, padY };
+
+      const toX = (ux) => padX + (ux - minUx) * scale;
+      const toY = (uz) => padY + (uz - minUz) * scale;
+
+      const drawUnitRooms = (isWest) => {
+        for (const z of ROOM_ZONES) {
+          const isCurrent = info.roomId === z.id && info.unit === (isWest ? 'west' : 'east');
+          ctx.fillStyle = isCurrent ? 'rgba(16, 185, 129, 0.36)' : z.fill;
+          ctx.strokeStyle = isCurrent ? 'rgba(52, 211, 153, 0.95)' : 'rgba(148, 163, 184, 0.38)';
+          ctx.lineWidth = isCurrent ? 1.5 : 0.9;
+
+          let areaSum = 0;
+          let sumCx = 0;
+          let sumCz = 0;
+          for (const [x1, z1, x2, z2] of z.rects) {
+            const ux1 = isWest ? -x2 : x1;
+            const ux2 = isWest ? -x1 : x2;
+            const rx = toX(ux1);
+            const ry = toY(z1);
+            const rw = (ux2 - ux1) * scale;
+            const rh = (z2 - z1) * scale;
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+
+            const area = (x2 - x1) * (z2 - z1);
+            areaSum += area;
+            sumCx += ((ux1 + ux2) / 2) * area;
+            sumCz += ((z1 + z2) / 2) * area;
+          }
+
+          if (z.id !== 'elevator' && areaSum > 0) {
+            const cx = toX(sumCx / areaSum);
+            const cy = toY(sumCz / areaSum);
+            ctx.fillStyle = isCurrent ? '#ecfdf5' : 'rgba(226, 232, 240, 0.78)';
+            ctx.font = `${twin ? 8 : 9}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(z.short, cx, cy);
+          }
+        }
+      };
+
+      if (STATE.showEast) drawUnitRooms(false);
+      if (STATE.showWest) drawUnitRooms(true);
+
+      // 双拼分户线高亮
+      if (twin) {
+        const divX = toX(0);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(divX, toY(0));
+        ctx.lineTo(divX, toY(14.0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 玩家位置与实时视野扇形锥
+      const pxPos = toX(info.ux);
+      const pyPos = toY(info.uz);
+      const fx = -Math.sin(walkState.yaw);
+      const fz = -Math.cos(walkState.yaw);
+      const headingAng = Math.atan2(fz, fx); // canvas 2D: +X向右, +Y(+Z)向下
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * Math.max(0.6, camera.aspect));
+      const halfCone = Math.min(Math.PI * 0.44, hFovRad / 2);
+      const coneLen = Math.max(20, 2.6 * scale);
+
+      const grad = ctx.createRadialGradient(pxPos, pyPos, 2, pxPos, pyPos, coneLen);
+      grad.addColorStop(0, 'rgba(52, 211, 153, 0.55)');
+      grad.addColorStop(1, 'rgba(52, 211, 153, 0.04)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(pxPos, pyPos);
+      ctx.arc(pxPos, pyPos, coneLen, headingAng - halfCone, headingAng + halfCone);
+      ctx.closePath();
+      ctx.fill();
+
+      // 朝向指示线
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(pxPos, pyPos);
+      ctx.lineTo(pxPos + Math.cos(headingAng) * 12, pyPos + Math.sin(headingAng) * 12);
+      ctx.stroke();
+
+      // 玩家光点
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pxPos, pyPos, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 右上角北向标
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('N ↑', cssW - 6, 5);
+    }
+
+    function updateWalkTelemetry() {
+      const loc = getWalkLocation(camera.position.x, camera.position.z);
+      const locBadge = document.getElementById('walkLocBadge');
+      const compassBadge = document.getElementById('walkCompassBadge');
+      const mapTitle = document.getElementById('walkMiniMapTitle');
+      if (locBadge) {
+        locBadge.textContent = isTwinMode()
+          ? `📍 ${loc.unitLabel} · ${loc.roomName}`
+          : `📍 ${loc.roomName}`;
+      }
+      if (compassBadge) {
+        compassBadge.textContent = `🧭 ${getCompassLabel(walkState.yaw)}`;
+      }
+      if (mapTitle) {
+        mapTitle.textContent = isTwinMode() ? `双拼定位 · ${loc.unitLabel}` : `${loc.unitLabel}定位雷达`;
+      }
+      drawWalkMiniMap(loc);
+    }
 
     function getActiveWalkColliders() {
       return walkColliders.filter(m => isObjVisible(m));
@@ -4176,6 +4458,7 @@
       STATE.walkMode = true;
       cameraFocusAnim = null;
       controls.enabled = false;
+      document.getElementById('roomInspector').classList.add('hidden');
 
       let spawnX;
       let spawnZ;
@@ -4211,19 +4494,32 @@
       const safe = findWalkableSpawn(spawnX, spawnZ);
       camera.position.set(safe.x, 1.65, safe.z);
       walkState.yaw = desiredYaw;
+      walkState.targetYaw = desiredYaw;
       walkState.pitch = -0.05;
+      walkState.targetPitch = -0.05;
+      walkState.velX = 0;
+      walkState.velZ = 0;
       updateWalkCameraRotation();
       document.getElementById('walkHud').classList.remove('hidden');
+      document.getElementById('walkMiniMapWrap').classList.remove('hidden');
       const hint = document.getElementById('orbitHint');
       if (hint) hint.classList.add('hidden');
+      applyVisibility();
+      updateWalkTelemetry();
     }
 
     function exitWalkMode(resetOverview = true) {
       STATE.walkMode = false;
+      walkState.dragging = false;
+      walkState.velX = 0;
+      walkState.velZ = 0;
       controls.enabled = true;
+      renderer.domElement.style.cursor = '';
       document.getElementById('walkHud').classList.add('hidden');
+      document.getElementById('walkMiniMapWrap').classList.add('hidden');
       const hint = document.getElementById('orbitHint');
       if (hint) hint.classList.remove('hidden');
+      applyVisibility();
       if (resetOverview) {
         // 退出漫游时平滑退至当前所在房间上方的舒适俯瞰视角，而不是飞回远景
         const fwd = new THREE.Vector3(0, 0, -1).applyAxisAngle(_worldUp, walkState.yaw);
@@ -4250,15 +4546,18 @@
       const dy = e.clientY - walkState.lastY;
       walkState.lastX = e.clientX;
       walkState.lastY = e.clientY;
-      walkState.yaw -= dx * 0.0045;
-      walkState.pitch = Math.max(-1.2, Math.min(1.2, walkState.pitch - dy * 0.0045));
-      updateWalkCameraRotation();
+      walkState.targetYaw -= dx * 0.0042;
+      walkState.targetPitch = Math.max(-1.15, Math.min(1.15, walkState.targetPitch - dy * 0.0038));
     });
     window.addEventListener('pointerup', () => { walkState.dragging = false; });
 
     window.addEventListener('keydown', (e) => {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Escape' && STATE.walkMode) {
+        exitWalkMode(true);
+        return;
+      }
       walkState.keys[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { walkState.keys[e.code] = false; });
@@ -4270,6 +4569,45 @@
       btn.addEventListener('pointerdown', () => setFlag(true));
       btn.addEventListener('pointerup', () => setFlag(false));
       btn.addEventListener('pointerleave', () => setFlag(false));
+    });
+
+    // 漫游 2D 小地图交互（点击直达 + 收起/展开）
+    document.getElementById('walkMiniMap').addEventListener('click', (e) => {
+      if (!STATE.walkMode || !miniMapGeom) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+      const ux = miniMapGeom.minUx + (cx - miniMapGeom.padX) / miniMapGeom.scale;
+      const uz = miniMapGeom.minUz + (cy - miniMapGeom.padY) / miniMapGeom.scale;
+      if (ux < miniMapGeom.minUx - 0.3 || ux > miniMapGeom.maxUx + 0.3 || uz < -0.5 || uz > 14.3) return;
+      const wx = px(ux);
+      const wz = pz(uz);
+      const safe = findWalkableSpawn(wx, wz);
+      camera.position.set(safe.x, 1.65, safe.z);
+      walkState.velX = 0;
+      walkState.velZ = 0;
+      updateWalkTelemetry();
+    });
+
+    document.getElementById('toggleMiniMapBtn').addEventListener('click', (e) => {
+      const canvas = document.getElementById('walkMiniMap');
+      const hidden = canvas.classList.toggle('hidden');
+      e.target.textContent = hidden ? '展开' : '收起';
+      if (!hidden && STATE.walkMode) updateWalkTelemetry();
+    });
+
+    document.querySelectorAll('.wfov-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        STATE.walkFov = parseInt(btn.dataset.wfov, 10) || 68;
+        document.querySelectorAll('.wfov-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('bg-emerald-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-slate-300', !active);
+        });
+        if (STATE.walkMode) updateWalkTelemetry();
+      });
     });
 
     // =========================================================================
@@ -4494,15 +4832,31 @@
       const dt = Math.min(clock.getDelta(), 0.1);
       const shiftBoost = (walkState.keys['ShiftLeft'] || walkState.keys['ShiftRight']) ? 1.8 : 1.0;
 
+      // 漫游广角 FOV 与近裁剪面平滑过渡（漫游 68° 广角还原真实室内尺度，沙盘恢复 45° 低畸变）
+      const targetFov = STATE.walkMode ? STATE.walkFov : 45;
+      const targetNear = STATE.walkMode ? 0.06 : 0.15;
+      if (Math.abs(camera.fov - targetFov) > 0.05 || Math.abs(camera.near - targetNear) > 0.002) {
+        const fAlpha = 1 - Math.exp(-10 * dt);
+        camera.fov += (targetFov - camera.fov) * fAlpha;
+        camera.near += (targetNear - camera.near) * fAlpha;
+        if (Math.abs(camera.fov - targetFov) <= 0.05) camera.fov = targetFov;
+        if (Math.abs(camera.near - targetNear) <= 0.002) camera.near = targetNear;
+        camera.updateProjectionMatrix();
+      }
+
       if (STATE.walkMode) {
-        const speed = 3.2 * shiftBoost * dt;
-        const turnSpeed = 2.05 * (shiftBoost > 1 ? 1.25 : 1.0) * dt;
+        const walkSpeed = 1.85 * (shiftBoost > 1 ? 1.75 : 1.0);
+        const turnSpeed = 1.65 * (shiftBoost > 1 ? 1.25 : 1.0) * dt;
         const turnIn = (walkState.keys['KeyA'] || walkState.keys['ArrowLeft'] || walkState.keys['PAD_left'] ? 1 : 0)
           - (walkState.keys['KeyD'] || walkState.keys['ArrowRight'] || walkState.keys['PAD_right'] ? 1 : 0);
         if (turnIn !== 0) {
-          walkState.yaw += turnIn * turnSpeed;
-          updateWalkCameraRotation();
+          walkState.targetYaw += turnIn * turnSpeed;
         }
+
+        const rotAlpha = 1 - Math.exp(-22 * dt);
+        walkState.yaw += (walkState.targetYaw - walkState.yaw) * rotAlpha;
+        walkState.pitch += (walkState.targetPitch - walkState.pitch) * rotAlpha;
+        updateWalkCameraRotation();
 
         const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(_worldUp, walkState.yaw);
         const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(_worldUp, walkState.yaw);
@@ -4510,16 +4864,31 @@
           - (walkState.keys['KeyS'] || walkState.keys['ArrowDown'] || walkState.keys['PAD_back'] ? 1 : 0);
         const strafeIn = (walkState.keys['KeyE'] ? 1 : 0) - (walkState.keys['KeyQ'] ? 1 : 0);
 
+        let desiredVx = 0;
+        let desiredVz = 0;
         if (fwdIn !== 0 || strafeIn !== 0) {
           _panDelta.set(0, 0, 0)
             .addScaledVector(forward, fwdIn)
             .addScaledVector(right, strafeIn);
           if (_panDelta.lengthSq() > 1e-6) {
-            _panDelta.normalize().multiplyScalar(speed);
-            moveWalkWithCollision(_panDelta.x, _panDelta.z);
+            _panDelta.normalize().multiplyScalar(walkSpeed);
+            desiredVx = _panDelta.x;
+            desiredVz = _panDelta.z;
           }
         }
+
+        const velAlpha = 1 - Math.exp(-14 * dt);
+        walkState.velX += (desiredVx - walkState.velX) * velAlpha;
+        walkState.velZ += (desiredVz - walkState.velZ) * velAlpha;
+        if (Math.hypot(walkState.velX, walkState.velZ) > 0.015) {
+          moveWalkWithCollision(walkState.velX * dt, walkState.velZ * dt);
+        } else if (desiredVx === 0 && desiredVz === 0) {
+          walkState.velX = 0;
+          walkState.velZ = 0;
+        }
+
         camera.position.y = 1.65;
+        updateWalkTelemetry();
       } else {
         const panFwdIn = (walkState.keys['KeyW'] || walkState.keys['ArrowUp'] ? 1 : 0)
           - (walkState.keys['KeyS'] || walkState.keys['ArrowDown'] ? 1 : 0);
