@@ -3935,7 +3935,7 @@
       ctTray.position.set(px(ctX + 0.14), 0.451, pz(9.50));
       ctTray.castShadow = true;
       g.add(ctTray);
-      placeRealFurniture(g, './models/pour_over_coffee/pour_over_coffee_1k.gltf', {
+      placeRealFurniture(g, './models/pour_over_coffee/pour_over_coffee.glb', {
         x: ctX + 0.12, z: 9.46, y: 0.457, targetW: 0.18, targetD: 0.18, targetH: 0.20, rotY: 0.45,
         tintHex: 0xfffaf3, liftEmissive: 0x3b2f23, liftIntensity: 0.18, collidable: false
       });
@@ -4108,19 +4108,118 @@
       });
 
       // 2b) 餐厅东墙：实景同款嵌入式隐藏冰箱 + 餐边酒柜 (X: 7.44..8.04, Z: 3.86..5.98)
-      // 北半段：通顶隐藏式双门冰箱高柜 (Z: 3.86..4.74)
-      addBox(g, 7.46, 3.86, 8.04, 4.74, 0.02, 2.52, mats.furnitureMain);
-      addBox(g, 7.45, 3.86, 7.47, 4.74, 0.88, 0.905, mats.frame); // 冷藏/冷冻横向分缝
-      addBox(g, 7.45, 4.29, 7.47, 4.31, 0.905, 2.52, mats.frame); // 对开门中缝
-      // 南半段：餐边柜 + 石材台面 + 上部玻璃酒柜 (Z: 4.74..5.90，贴合过道北侧圆弧墙角，下柜西南角圆弧收边)
-      addBox(g, 7.98, 4.74, 8.04, 5.88, 0.02, 2.52, mats.furnitureMain); // 背板
-      const sbR = 0.16;
+      // 北半段：全嵌入式隐藏双开门冰箱 (外侧与餐边柜同色对开门板；点击对开露出拉丝钛银机身框、冷白内胆、数显温控、门上瓶架与冷冻/冷藏抽屉，十足电器感)
+      (() => {
+        const rx1 = 7.46, rx2 = 8.04, rz1 = 3.86, rz2 = 4.74, rTop = 2.52;
+        const fridgeTop = 2.12; // 冰箱主机体至 2.12m，上方 2.12..2.52 为嵌入式散热/顶柜区
+        const brushedMetalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.26, metalness: 0.68 });
+        const gasketMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.72, metalness: 0.05 });
+        const linerWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.04, emissive: 0xe2e8f0, emissiveIntensity: 0.18 });
+        const coldLedMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, emissive: 0xe0f2fe, emissiveIntensity: 1.15, roughness: 0.2 });
+        const binMat = new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.52, roughness: 0.10, metalness: 0.05 });
+
+        // 1) 外围嵌柜壳体 + 顶部散热格栅区 (2.12..2.52)
+        addBox(g, rx1 + 0.03, rz1, rx2, rz1 + 0.024, 0.02, rTop, mats.furnitureMain);
+        addBox(g, rx1 + 0.03, rz2 - 0.024, rx2, rz2, 0.02, rTop, mats.furnitureMain);
+        addBox(g, rx1 + 0.03, rz1 + 0.024, rx2, rz2 - 0.024, fridgeTop, rTop, mats.furnitureMain);
+        addBox(g, rx1 + 0.04, rz1 + 0.06, rx1 + 0.06, rz2 - 0.06, fridgeTop + 0.04, fridgeTop + 0.09, mats.frame); // 顶部散热口
+
+        // 2) 冰箱主体拉丝钛银外框 + 灰白磁性密封胶条 + 雪白高亮内胆 + 金属风道背板
+        addBox(g, rx1 + 0.03, rz1 + 0.024, rx1 + 0.055, rz2 - 0.024, 0.02, 0.07, brushedMetalMat); // 底部金属底座
+        addBox(g, rx1 + 0.03, rz1 + 0.024, rx1 + 0.055, rz2 - 0.024, fridgeTop - 0.05, fridgeTop, brushedMetalMat); // 顶部金属框
+        addBox(g, rx1 + 0.03, rz1 + 0.024, rx1 + 0.055, rz1 + 0.058, 0.07, fridgeTop - 0.05, brushedMetalMat); // 左金属边框
+        addBox(g, rx1 + 0.03, rz2 - 0.058, rx1 + 0.055, rz2 - 0.024, 0.07, fridgeTop - 0.05, brushedMetalMat); // 右金属边框
+        addBox(g, rx1 + 0.03, 4.282, rx1 + 0.058, 4.318, 0.07, fridgeTop - 0.05, brushedMetalMat); // 冰箱中梁立柱
+        // 顶部数显温控显示屏 (-18°C | 4°C)
+        addBox(g, rx1 + 0.026, 4.22, rx1 + 0.032, 4.38, fridgeTop - 0.042, fridgeTop - 0.012, mats.frame);
+        addBox(g, rx1 + 0.024, 4.24, rx1 + 0.027, 4.29, fridgeTop - 0.034, fridgeTop - 0.020, mats.rgbCyan, false, false);
+        addBox(g, rx1 + 0.024, 4.31, rx1 + 0.027, 4.36, fridgeTop - 0.034, fridgeTop - 0.020, mats.rgbCyan, false, false);
+        // 内部雪白内胆 + 两侧竖向冰蓝冷光 LED 灯柱 + 拉丝铝风道背板
+        addBox(g, rx1 + 0.055, rz1 + 0.058, rx2 - 0.02, rz2 - 0.058, 0.07, 0.10, linerWhiteMat);
+        addBox(g, rx1 + 0.055, rz1 + 0.058, rx2 - 0.02, rz2 - 0.058, fridgeTop - 0.07, fridgeTop - 0.05, linerWhiteMat);
+        addBox(g, rx2 - 0.035, rz1 + 0.058, rx2 - 0.015, rz2 - 0.058, 0.10, fridgeTop - 0.07, linerWhiteMat);
+        addBox(g, rx2 - 0.042, rz1 + 0.10, rx2 - 0.034, 4.25, 0.25, fridgeTop - 0.16, brushedMetalMat); // 左风道铝背板
+        addBox(g, rx2 - 0.042, 4.35, rx2 - 0.034, rz2 - 0.10, 0.25, fridgeTop - 0.16, brushedMetalMat); // 右风道铝背板
+        addBox(g, rx1 + 0.07, rz1 + 0.058, rx1 + 0.09, rz1 + 0.07, 0.20, fridgeTop - 0.12, coldLedMat, false, false);
+        addBox(g, rx1 + 0.07, rz2 - 0.07, rx1 + 0.09, rz2 - 0.058, 0.20, fridgeTop - 0.12, coldLedMat, false, false);
+
+        // 3) 左半区冷冻室 (4层透明冷冻抽屉 + 金属前饰条) & 右半区冷藏室 (银边玻璃层架 + 底部双果蔬保鲜盒 + 饮品/水果)
+        [0.14, 0.42, 0.70, 0.98].forEach((dy) => {
+          addBox(g, rx1 + 0.07, rz1 + 0.07, rx2 - 0.05, 4.27, dy, dy + 0.24, binMat, false, false);
+          addBox(g, rx1 + 0.068, rz1 + 0.08, rx1 + 0.076, 4.26, dy + 0.18, dy + 0.21, brushedMetalMat);
+        });
+        [1.34, 1.68].forEach((sy) => {
+          addBox(g, rx1 + 0.065, rz1 + 0.065, rx2 - 0.045, 4.275, sy, sy + 0.016, binMat, false, false);
+          addBox(g, rx1 + 0.062, rz1 + 0.065, rx1 + 0.076, 4.275, sy, sy + 0.018, brushedMetalMat);
+        });
+        // 右侧冷藏室：银边钢化玻璃层架 + 底部双透明果蔬盒
+        [0.90, 1.24, 1.58, 1.88].forEach((sy) => {
+          addBox(g, rx1 + 0.065, 4.325, rx2 - 0.045, rz2 - 0.065, sy, sy + 0.016, binMat, false, false);
+          addBox(g, rx1 + 0.062, 4.325, rx1 + 0.076, rz2 - 0.065, sy, sy + 0.018, brushedMetalMat);
+        });
+        [0.14, 0.50].forEach((dy) => {
+          addBox(g, rx1 + 0.07, 4.33, rx2 - 0.05, rz2 - 0.07, dy, dy + 0.30, binMat, false, false);
+          addBox(g, rx1 + 0.068, 4.34, rx1 + 0.076, rz2 - 0.08, dy + 0.24, dy + 0.27, brushedMetalMat);
+        });
+        // 内部饮品瓶/牛奶盒/果蔬点缀
+        [4.40, 4.49, 4.58].forEach((bz, bi) => {
+          const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.20, 12), bi === 1 ? linerWhiteMat : mats.glass);
+          btl.position.set(px(7.72), 1.36, pz(bz));
+          g.add(btl);
+        });
+        addBox(g, 7.64, 4.40, 7.86, 4.62, 0.92, 1.06, mats.fabricWarm, false, false);
+        addBox(g, 7.64, 3.96, 7.86, 4.18, 1.36, 1.52, linerWhiteMat, false, false);
+
+        // 4) 外侧与餐边柜同色对开门板 + 门内侧白色冰箱内衬、磁性胶条与 3 层透明门上瓶架 (随门同步旋转打开！)
+        const doorThick = 0.024;
+        const makeFridgeLeaf = (hingeZ, dir) => {
+          const leafW = 0.434;
+          const piv = new THREE.Group();
+          piv.position.set(px(rx1 + doorThick / 2), 0, pz(hingeZ));
+          const addPart = (lx1, ly1, lz1, lx2, ly2, lz2, mat, cast = true) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(lx2 - lx1), Math.abs(ly2 - ly1), Math.abs(lz2 - lz1)), mat);
+            m.position.set((lx1 + lx2) / 2, (ly1 + ly2) / 2, (lz1 + lz2) / 2);
+            m.castShadow = cast; m.receiveShadow = true;
+            piv.add(m);
+            return m;
+          };
+          const panel = addPart(-doorThick / 2, 0.02, 0, doorThick / 2, rTop, dir * leafW, mats.furnitureMain);
+          // 实景同款免拉手极简门板细节：无明装拉手，88cm处横向黑色凹槽 + 顶边细黑影缝 + 底部散热百叶缝
+          addPart(-doorThick / 2 - 0.002, 0.875, dir * 0.004, -doorThick / 2 + 0.002, 0.895, dir * (leafW - 0.004), mats.frame, false);
+          addPart(-doorThick / 2 - 0.002, rTop - 0.008, 0, -doorThick / 2 + 0.002, rTop, dir * leafW, mats.frame, false);
+          [0.042, 0.062, 0.082].forEach((vy) => {
+            addPart(-doorThick / 2 - 0.002, vy, dir * 0.04, -doorThick / 2 + 0.002, vy + 0.007, dir * (leafW - 0.04), mats.frame, false);
+          });
+          // 门内侧白色冰箱门衬 + 灰色磁性胶条 + 3层透明门上瓶架
+          addPart(doorThick / 2, 0.06, dir * 0.02, doorThick / 2 + 0.018, fridgeTop - 0.04, dir * (leafW - 0.02), linerWhiteMat, false);
+          addPart(doorThick / 2 + 0.018, 0.06, dir * 0.02, doorThick / 2 + 0.026, fridgeTop - 0.04, dir * 0.034, gasketMat, false);
+          addPart(doorThick / 2 + 0.018, 0.06, dir * (leafW - 0.034), doorThick / 2 + 0.026, fridgeTop - 0.04, dir * (leafW - 0.02), gasketMat, false);
+          [0.54, 1.04, 1.54].forEach((by) => {
+            addPart(doorThick / 2 + 0.018, by, dir * 0.04, doorThick / 2 + 0.075, by + 0.08, dir * (leafW - 0.04), binMat, false);
+          });
+          g.add(piv);
+          return { piv, parts: [panel] };
+        };
+        const leafN = makeFridgeLeaf(rz1 + 0.004, 1);
+        const leafS = makeFridgeLeaf(rz2 - 0.004, -1);
+        registerDoor([...leafN.parts, ...leafS.parts], {
+          isOpen: false,
+          update: (t) => {
+            leafN.piv.rotation.y = -Math.PI * 0.44 * t;
+            leafS.piv.rotation.y = Math.PI * 0.44 * t;
+          }
+        });
+      })();
+      // 南半段：独立双圆角餐边柜 (Z: 4.84..5.88，与冰箱留出 10cm 独立间隔，上下柜体南北两侧均做圆弧收边)
+      addBox(g, 7.98, 4.84, 8.04, 5.88, 0.02, 2.52, mats.furnitureMain); // 独立餐边柜背板
+      const sbR = 0.14;
       const sbShape = new THREE.Shape();
-      sbShape.moveTo(px(7.46), pz(4.74));
-      sbShape.lineTo(px(7.98), pz(4.74));
+      sbShape.moveTo(px(7.98), pz(4.84));
+      sbShape.lineTo(px(7.52 + sbR), pz(4.84));
+      sbShape.quadraticCurveTo(px(7.52), pz(4.84), px(7.52), pz(4.84 + sbR));
+      sbShape.lineTo(px(7.52), pz(5.88 - sbR));
+      sbShape.quadraticCurveTo(px(7.52), pz(5.88), px(7.52 + sbR), pz(5.88));
       sbShape.lineTo(px(7.98), pz(5.88));
-      sbShape.lineTo(px(7.46 + sbR), pz(5.88));
-      sbShape.quadraticCurveTo(px(7.46), pz(5.88), px(7.46), pz(5.88 - sbR));
       sbShape.closePath();
       const sbBodyGeo = new THREE.ExtrudeGeometry(sbShape, { depth: 0.86, bevelEnabled: false, curveSegments: 12 });
       sbBodyGeo.rotateX(Math.PI / 2);
@@ -4130,7 +4229,7 @@
       sbBody.receiveShadow = true;
       g.add(sbBody);
       [0.30, 0.58, 0.84].forEach(dy => {
-        addBox(g, 7.45, 4.76, 7.47, 5.78, dy, dy + 0.02, mats.frame); // 三层黑色极简抽屉拉缝
+        addBox(g, 7.51, 4.98, 7.53, 5.74, dy, dy + 0.02, mats.frame); // 三层黑色极简抽屉拉缝
       });
       const sbTopGeo = new THREE.ExtrudeGeometry(sbShape, { depth: 0.04, bevelEnabled: false, curveSegments: 12 });
       sbTopGeo.rotateX(Math.PI / 2);
@@ -4141,7 +4240,7 @@
       g.add(sbTop);
       // 台面精细意式咖啡机与手冲咖啡壶套装 (朝向餐厅 -X)
       placeRealFurniture(g, './models/espresso_machine/espresso_machine.glb', {
-        x: 7.72, z: 5.04, y: 0.92, targetW: 0.44, targetD: 0.28, targetH: 0.34, rotY: -Math.PI / 2,
+        x: 7.75, z: 5.08, y: 0.92, targetW: 0.44, targetD: 0.28, targetH: 0.34, rotY: -Math.PI / 2,
         lightStyle: false, collidable: false,
         materialOverrides: [
           { match: /stainless/i, color: 0xebe9e4, roughness: 0.28, metalness: 0.42, emissive: 0x3b3834, emissiveIntensity: 0.16 },
@@ -4150,7 +4249,7 @@
         ]
       });
       placeRealFurniture(g, './models/pour_over_coffee/pour_over_coffee.glb', {
-        x: 7.72, z: 5.56, y: 0.92, targetW: 0.20, targetD: 0.42, targetH: 0.28, rotY: -Math.PI / 2,
+        x: 7.75, z: 5.58, y: 0.92, targetW: 0.20, targetD: 0.42, targetH: 0.28, rotY: -Math.PI / 2,
         lightStyle: false, collidable: false,
         materialOverrides: [
           { match: /stainless/i, color: 0xebe8e1, roughness: 0.28, metalness: 0.40, emissive: 0x38342e, emissiveIntensity: 0.15 },
@@ -4158,14 +4257,60 @@
           { match: /ceramic/i, color: 0xfaf7f2, roughness: 0.35 }
         ]
       });
-      // 上部玻璃展示酒柜 (Y: 1.58..2.42)
-      addBox(g, 7.64, 4.84, 7.98, 5.84, 1.58, 1.62, mats.frame);
-      addBox(g, 7.64, 4.84, 7.98, 5.84, 2.38, 2.42, mats.frame);
-      addBox(g, 7.64, 4.84, 7.98, 4.88, 1.62, 2.38, mats.frame);
-      addBox(g, 7.64, 5.80, 7.98, 5.84, 1.62, 2.38, mats.frame);
-      addBox(g, 7.66, 4.88, 7.96, 5.80, 1.98, 2.01, mats.furnitureWood); // 内部展示层板
-      addBox(g, 7.64, 4.88, 7.66, 5.80, 1.62, 2.38, mats.glass, false, false); // 玻璃柜门
-      addBox(g, 7.635, 5.32, 7.665, 5.36, 1.62, 2.38, mats.frame); // 酒柜对开中挺
+      // 中段背光洗墙灯带 + 悬浮玻璃杯架 + 实景同款双圆角悬浮茶玻展示酒柜 (Y: 1.68..2.38)
+      addBox(g, 7.95, 4.86, 7.98, 5.84, 0.93, 1.68, mats.warmGlow, false, false);
+      // 悬浮玻璃杯架 (Y=1.38) + 透明高脚红酒杯
+      addBox(g, 7.80, 4.92, 7.98, 5.80, 1.375, 1.39, mats.wardrobeGlass, false, false);
+      addBox(g, 7.795, 4.92, 7.805, 5.80, 1.372, 1.392, mats.champagneGold);
+      [5.02, 5.14, 5.50, 5.62].forEach(gz => {
+        const gBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 12), mats.glass);
+        gBase.position.set(px(7.89), 1.392, pz(gz));
+        const gStem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.065, 8), mats.glass);
+        gStem.position.set(px(7.89), 1.425, pz(gz));
+        const gBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.016, 0.055, 14), mats.glass);
+        gBowl.position.set(px(7.89), 1.48, pz(gz));
+        g.add(gBase, gStem, gBowl);
+      });
+
+      // 上部悬浮茶玻展示酒柜 (Z: 4.84..5.88, Y: 1.68..2.38，南北两端均配弧角奶白收边侧板)
+      addBox(g, 7.66, 4.96, 7.98, 5.76, 1.68, 1.71, mats.furnitureMain);
+      addBox(g, 7.66, 4.96, 7.98, 5.76, 2.35, 2.38, mats.furnitureMain);
+      const ucR = 0.12;
+      const addUpperRoundEnd = (zInner, zOuter, isNorth) => {
+        const s = new THREE.Shape();
+        s.moveTo(px(7.66), pz(zInner));
+        s.lineTo(px(7.98), pz(zInner));
+        s.lineTo(px(7.98), pz(zOuter));
+        s.lineTo(px(7.66 + ucR), pz(zOuter));
+        s.quadraticCurveTo(px(7.66), pz(zOuter), px(7.66), pz(isNorth ? zOuter + ucR : zOuter - ucR));
+        s.closePath();
+        const geo = new THREE.ExtrudeGeometry(s, { depth: 0.70, bevelEnabled: false, curveSegments: 12 });
+        geo.rotateX(Math.PI / 2);
+        const m = new THREE.Mesh(geo, mats.furnitureMain);
+        m.position.y = 2.38;
+        m.castShadow = true; m.receiveShadow = true;
+        g.add(m);
+      };
+      addUpperRoundEnd(4.96, 4.84, true);
+      addUpperRoundEnd(5.76, 5.88, false);
+      // 顶部内退吊柜收口板 + 柜内暖光层板与陈设画/陶瓷罐
+      addBox(g, 7.74, 4.86, 7.98, 5.84, 2.38, 2.52, mats.furnitureMain);
+      addBox(g, 7.68, 4.96, 7.96, 5.76, 2.01, 2.035, mats.furnitureWood);
+      addBox(g, 7.69, 4.98, 7.72, 5.73, 2.334, 2.35, mats.warmGlow, false, false);
+      addBox(g, 7.69, 4.98, 7.72, 5.73, 1.995, 2.01, mats.warmGlow, false, false);
+      addBox(g, 7.86, 5.02, 7.90, 5.32, 1.72, 1.95, mats.fabricWarm, false, false); // 柜内小装饰画框
+      [5.46, 5.62].forEach((vz, vi) => {
+        const jVase = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, vi === 0 ? 0.14 : 0.11, 14), mats.ceramic);
+        jVase.position.set(px(7.83), vi === 0 ? 1.78 : 1.765, pz(vz));
+        g.add(jVase);
+      });
+      // 香槟金/深铜窄框茶玻对开门面 (Z: 4.96..5.76)
+      addBox(g, 7.66, 4.96, 7.68, 5.76, 1.71, 2.35, mats.wardrobeGlass, false, false);
+      addBox(g, 7.656, 4.96, 7.684, 4.98, 1.68, 2.38, mats.frame);
+      addBox(g, 7.656, 5.74, 7.684, 5.76, 1.68, 2.38, mats.frame);
+      addBox(g, 7.656, 5.35, 7.684, 5.37, 1.68, 2.38, mats.frame);
+      addBox(g, 7.656, 4.98, 7.684, 5.74, 1.68, 1.705, mats.frame);
+      addBox(g, 7.656, 4.98, 7.684, 5.74, 2.355, 2.38, mats.frame);
 
       // 3) 独立入户飘窗卡座软垫抱枕 + 东墙完整玄关鞋柜系统 (通顶高定鞋柜 + 原木抽屉柜 + 悬浮换鞋凳/穿衣镜/挂钩) + 雨伞架 + 儿童自行车
       addBox(g, 2.42, -0.25, 4.98, 0.42, 0.52, 0.59, mats.fabricWarm); // 飘窗卡座坐垫
@@ -4295,34 +4440,143 @@
         });
       })();
 
-      // 4) II型双一字平行厨房 (西侧灶台烟机 + 东侧水槽台面，居中走道直通家政间)
-      // 西侧烹饪区地柜、深色台面、灶具与吊柜烟机
-      addBox(g, 5.40, 1.62, 6.02, 3.70, 0.02, 0.85, mats.furnitureMain);
-      addBox(g, 5.40, 1.62, 6.04, 3.70, 0.85, 0.89, mats.furnitureAccent);
-      addBox(g, 5.48, 2.32, 5.95, 3.04, 0.89, 0.92, mats.frame); // 燃气灶台
-      addBox(g, 5.40, 1.64, 5.76, 3.68, 1.68, 2.48, mats.furnitureMain); // 西侧吊柜
-      addBox(g, 5.40, 2.28, 5.92, 3.08, 1.48, 1.68, mats.furnitureAccent); // 油烟机
-      // 东侧洗切区地柜、深色台面、水槽龙头与吊柜
-      addBox(g, 7.36, 1.62, 7.90, 3.70, 0.02, 0.85, mats.furnitureMain);
-      addBox(g, 7.34, 1.62, 7.90, 3.70, 0.85, 0.89, mats.furnitureAccent);
-      addBox(g, 7.42, 2.26, 7.82, 2.94, 0.885, 0.90, mats.frame); // 水槽
-      addBox(g, 7.82, 2.58, 7.86, 2.62, 0.90, 1.15, mats.frame); // 水龙头立柱
-      addBox(g, 7.56, 1.64, 7.90, 3.68, 1.68, 2.48, mats.furnitureMain); // 东侧吊柜
+      // 4) II型双一字平行高定厨房 (鱼肚灰岩板台面 + 奶油白分格地柜/吊柜 + 香槟金茶玻展示格 + 手扫暖光灯带 + 精细厨电/鹅颈龙头/意式咖啡机)
+      (() => {
+        const darkGlassMat = mats.dividerFrame || mats.frame;
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.78 });
+        // --- A. 西侧烹饪区 (X: 5.40..6.04, Z: 1.62..3.70) ---
+        // 1) 内收踢脚线 + 分格地柜门板 (灶台下双大抽 + 左右对开门) + 鱼肚灰岩板台面 & 防溅背板
+        addBox(g, 5.40, 1.62, 5.96, 3.70, 0.02, 0.10, mats.frame);
+        addBox(g, 5.40, 1.62, 6.00, 3.70, 0.10, 0.85, mats.furnitureMain);
+        // 地柜门板分区 (左门 1.63..2.22 | 灶下双抽 2.24..3.10 | 右门 3.12..3.69)
+        [[1.63, 2.22], [3.12, 3.69]].forEach(([z1, z2]) => {
+          addBox(g, 6.00, z1, 6.02, z2, 0.105, 0.84, mats.furnitureMain);
+          addBox(g, 6.018, (z1 + z2) / 2 - 0.004, 6.026, (z1 + z2) / 2 + 0.004, 0.66, 0.80, mats.champagneGold);
+        });
+        [0.11, 0.48].forEach((dy, di) => {
+          addBox(g, 6.00, 2.24, 6.02, 3.10, dy, dy + (di === 0 ? 0.35 : 0.34), mats.furnitureMain);
+          addBox(g, 6.02, 2.56, 6.03, 2.78, dy + 0.26, dy + 0.275, mats.champagneGold);
+        });
+        // 鱼肚灰岩板台面 + 靠墙岩板挡水与背板
+        addBox(g, 5.40, 1.62, 6.04, 3.70, 0.85, 0.888, mats.rockSlab);
+        addBox(g, 5.40, 1.62, 5.43, 3.70, 0.888, 1.68, mats.rockSlab);
+        // 2) 黑晶燃气灶 + 双铸铁锅架 + 旋钮 + 平底煎锅
+        addBox(g, 5.48, 2.28, 5.96, 3.06, 0.888, 0.908, darkGlassMat);
+        [2.48, 2.86].forEach((bz, bi) => {
+          const grate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.018, 16), mats.frame);
+          grate.position.set(px(5.72), 0.916, pz(bz));
+          const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.022, 14), mats.champagneGold);
+          burner.position.set(px(5.72), 0.918, pz(bz));
+          const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 12), steelMat);
+          knob.position.set(px(5.90), 0.915, pz(bz));
+          g.add(grate, burner, knob);
+          if (bi === 0) {
+            const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.105, 0.052, 20), darkGlassMat);
+            pan.position.set(px(5.72), 0.952, pz(bz));
+            const panHandle = makeBevelBox(0.16, 0.014, 0.024, 0.005, mats.furnitureWood);
+            panHandle.position.set(px(5.88), 0.968, pz(bz));
+            g.add(pan, panHandle);
+          }
+        });
+        // 台面北端：调味罐架 + 酱油瓶
+        addBox(g, 5.46, 1.72, 5.66, 2.08, 0.89, 0.92, mats.furnitureWood);
+        [1.78, 1.88, 1.98].forEach((sz, si) => {
+          const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, si === 0 ? 0.14 : 0.09, 14), si === 0 ? mats.glass : mats.ceramic);
+          jar.position.set(px(5.56), si === 0 ? 0.99 : 0.965, pz(sz));
+          g.add(jar);
+        });
+        // 3) 西侧吊柜 (Z: 1.62..3.70, Y: 1.68..2.48)：中段黑玻欧式烟机 + 两侧奶油吊柜 + 底部暖光洗墙灯带
+        addBox(g, 5.40, 2.26, 5.90, 3.08, 1.54, 1.68, darkGlassMat); // 烟机吸风口
+        addBox(g, 5.40, 2.26, 5.76, 3.08, 1.68, 2.48, mats.furnitureMain); // 烟机包柜
+        addBox(g, 5.76, 2.26, 5.78, 3.08, 1.68, 2.48, darkGlassMat); // 烟机正面黑晶玻璃面板
+        addBox(g, 5.78, 2.58, 5.785, 2.76, 1.72, 1.74, mats.rgbCyan, false, false); // 烟机触控光条
+        [[1.62, 2.24], [3.10, 3.70]].forEach(([z1, z2]) => {
+          addBox(g, 5.40, z1, 5.76, z2, 1.68, 2.48, mats.furnitureMain);
+          addBox(g, 5.76, z1 + 0.01, 5.78, z2 - 0.01, 1.69, 2.47, mats.furnitureMain);
+          addBox(g, 5.68, z1 + 0.04, 5.73, z2 - 0.04, 1.665, 1.68, mats.warmGlow, false, false);
+        });
 
-      // 5) 家政间/洗衣房 (按实景照片：东侧南半段叠放洗烘+圆筒门+顶部吊柜，北半段洗衣低柜+吊柜；西侧嵌入式高柜/冰箱)
-      addBox(g, 5.40, 0.20, 6.04, 1.48, 0.02, 2.45, mats.furnitureAccent); // 西侧深色高柜/内嵌冰箱
-      // 东侧靠南：嵌入式洗烘叠放 (Z: 0.86..1.48) + 顶部吊柜 (Y: 1.74..2.48)
+        // --- B. 东侧洗切备餐区 (X: 7.34..7.90, Z: 1.62..3.70) ---
+        addBox(g, 7.38, 1.62, 7.90, 3.70, 0.02, 0.10, mats.frame);
+        addBox(g, 7.36, 1.62, 7.90, 3.70, 0.10, 0.85, mats.furnitureMain);
+        // 东侧地柜门板 (北嵌入式洗碗机 1.63..2.22 + 水槽下双门 2.24..3.00 + 南备餐抽屉 3.02..3.69)
+        addBox(g, 7.34, 1.63, 7.36, 2.22, 0.105, 0.84, darkGlassMat); // 嵌入式黑玻洗碗机
+        addBox(g, 7.334, 1.82, 7.342, 2.02, 0.77, 0.79, mats.champagneGold);
+        addBox(g, 7.334, 2.24, 7.36, 3.00, 0.105, 0.84, mats.furnitureMain);
+        addBox(g, 7.33, 2.616, 7.342, 2.624, 0.105, 0.84, mats.frame);
+        [2.54, 2.70].forEach(hz => addBox(g, 7.326, hz - 0.01, 7.336, hz + 0.01, 0.66, 0.80, mats.champagneGold));
+        [0.11, 0.48].forEach((dy, di) => {
+          addBox(g, 7.34, 3.02, 7.36, 3.69, dy, dy + (di === 0 ? 0.35 : 0.34), mats.furnitureMain);
+          addBox(g, 7.328, 3.25, 7.34, 3.46, dy + 0.26, dy + 0.275, mats.champagneGold);
+        });
+        // 鱼肚灰岩板台面 + 靠墙岩板背板
+        addBox(g, 7.32, 1.62, 7.90, 3.70, 0.85, 0.888, mats.rockSlab);
+        addBox(g, 7.87, 1.62, 7.90, 3.70, 0.888, 1.68, mats.rockSlab);
+        // 纳米深灰大单槽 + 沥水篮 + 精细鹅颈抽拉龙头
+        addBox(g, 7.42, 2.24, 7.80, 2.94, 0.882, 0.896, darkGlassMat);
+        addBox(g, 7.44, 2.26, 7.78, 2.66, 0.892, 0.902, mats.frame);
+        addBox(g, 7.44, 2.68, 7.78, 2.92, 0.896, 0.904, steelMat);
+        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.03, 14), steelMat);
+        fBase.position.set(px(7.82), 0.905, pz(2.59));
+        const fCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(px(7.82), 0.915, pz(2.59)),
+          new THREE.Vector3(px(7.82), 1.15, pz(2.59)),
+          new THREE.Vector3(px(7.72), 1.24, pz(2.59)),
+          new THREE.Vector3(px(7.63), 1.16, pz(2.59))
+        ]);
+        const fNeck = new THREE.Mesh(new THREE.TubeGeometry(fCurve, 18, 0.011, 10, false), steelMat);
+        g.add(fBase, fNeck);
+        // 备餐台面南端：实景意式浓缩咖啡机 (espresso_machine.glb) + 砧板小景
+        placeRealFurniture(g, './models/espresso_machine/espresso_machine.glb', {
+          x: 7.62, z: 3.36, y: 0.888, targetW: 0.30, targetD: 0.34, targetH: 0.36, rotY: -Math.PI / 2,
+          tintHex: 0xffffff, liftEmissive: 0x3b2f23, liftIntensity: 0.16, collidable: false
+        });
+        const cutBoard = makeBevelBox(0.24, 0.018, 0.32, 0.008, mats.furnitureWood);
+        cutBoard.position.set(px(7.58), 0.898, pz(1.94));
+        g.add(cutBoard);
+
+        // 东侧通长吊柜 (Z: 1.62..3.70, Y: 1.68..2.48)：南北奶油吊柜 + 中段香槟金茶玻展示格 + 底部暖光灯带
+        [[1.62, 2.28], [3.02, 3.70]].forEach(([z1, z2]) => {
+          addBox(g, 7.56, z1, 7.90, z2, 1.68, 2.48, mats.furnitureMain);
+          addBox(g, 7.54, z1 + 0.01, 7.56, z2 - 0.01, 1.69, 2.47, mats.furnitureMain);
+        });
+        // 中段茶玻杯具展示吊柜 (Z: 2.29..3.01)
+        addBox(g, 7.56, 2.29, 7.90, 3.01, 1.68, 1.71, mats.furnitureMain);
+        addBox(g, 7.56, 2.29, 7.90, 3.01, 2.45, 2.48, mats.furnitureMain);
+        addBox(g, 7.56, 2.29, 7.87, 3.01, 2.06, 2.08, mats.furnitureWood);
+        addBox(g, 7.58, 2.33, 7.61, 2.97, 2.435, 2.45, mats.warmGlow, false, false);
+        addBox(g, 7.58, 2.33, 7.61, 2.97, 2.045, 2.06, mats.warmGlow, false, false);
+        [2.46, 2.64, 2.82].forEach(cz => {
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.09, 12), mats.ceramic);
+          mug.position.set(px(7.72), 1.755, pz(cz));
+          g.add(mug);
+        });
+        addBox(g, 7.54, 2.29, 7.56, 3.01, 1.68, 2.48, mats.wardrobeGlass, false, false);
+        addBox(g, 7.535, 2.29, 7.555, 2.31, 1.68, 2.48, mats.champagneGold);
+        addBox(g, 7.535, 2.99, 7.555, 3.01, 1.68, 2.48, mats.champagneGold);
+        addBox(g, 7.59, 1.66, 7.64, 3.66, 1.665, 1.68, mats.warmGlow, false, false);
+      })();
+
+      // 5) 家政间/洗衣房 (西侧嵌入式家政高柜 + 东侧洗烘叠放机精细滚筒门 + 北窗下岩板洗衣池)
+      addBox(g, 5.40, 0.20, 6.02, 1.48, 0.02, 2.45, mats.furnitureMain);
+      addBox(g, 6.02, 0.21, 6.04, 0.83, 0.06, 2.42, mats.furnitureWood);
+      addBox(g, 6.02, 0.85, 6.04, 1.47, 0.06, 2.42, mats.furnitureMain);
+      [0.80, 0.88].forEach(hz => addBox(g, 6.04, hz, 6.054, hz + 0.014, 0.90, 1.48, mats.champagneGold));
+      // 东侧靠南：嵌入式洗烘叠放 (Z: 0.86..1.48) + 精细滚筒玻璃视窗与控制面板 + 顶部吊柜
       addBox(g, 7.34, 0.86, 7.90, 1.48, 0.02, 1.72, mats.furnitureMain);
+      addBox(g, 7.33, 0.86, 7.34, 1.48, 0.86, 0.89, mats.frame);
       [0.46, 1.30].forEach(cy => {
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 20), mats.frame);
-        drum.rotation.z = Math.PI / 2;
-        drum.position.set(px(7.33), cy, pz(1.17));
-        g.add(drum);
+        const drumRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.024, 12, 24), mats.frame);
+        drumRim.rotation.y = Math.PI / 2;
+        drumRim.position.set(px(7.33), cy, pz(1.17));
+        const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.02, 22), mats.wardrobeGlass);
+        drumGlass.rotation.z = Math.PI / 2;
+        drumGlass.position.set(px(7.328), cy, pz(1.17));
+        g.add(drumRim, drumGlass);
       });
-      addBox(g, 7.34, 0.30, 7.88, 1.48, 1.74, 2.48, mats.furnitureMain); // 东侧通长顶部吊柜
-      // 东侧靠北窗：洗衣池地柜 (Z: 0.20..0.85, Y: 0.02..0.85) + 台面
+      addBox(g, 7.34, 0.30, 7.88, 1.48, 1.74, 2.48, mats.furnitureMain);
       addBox(g, 7.34, 0.20, 7.90, 0.85, 0.02, 0.82, mats.furnitureMain);
-      addBox(g, 7.32, 0.20, 7.90, 0.85, 0.82, 0.86, mats.sillStone);
+      addBox(g, 7.32, 0.20, 7.90, 0.85, 0.82, 0.86, mats.rockSlab);
 
       // 6) 主卧 (现代意式奶油风：奇/偶数层主卧与玻璃立面完全一致)
       addBox(g, 12.05, 7.75, 14.55, 10.70, 0.015, 0.025, mats.rugWarm, false, true);
