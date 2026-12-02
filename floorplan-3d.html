@@ -2192,13 +2192,13 @@
     const FLOOR_SPECIFIC_ROOMS = {
       odd: [
         { id: 'bed1', name: '次卧 1 (儿童房)', area: '14.7㎡', gift: '套内', tagCls: '', cx: 1.85, cz: 9.0, note: '南向全明儿童房（1.2m 悬浮单人床 + 东墙 1.4m 学习书桌与香槟金铝框带灯茶玻吊柜书架 + 书桌对面 1.46m 立式钢琴/琴凳 + 通顶3门茶玻衣柜），通顶落地移门直通 9.8㎡ 空中露台' },
-        { id: 'terrace', name: '空中微醺露台', area: '9.8㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 1.65, cz: 12.75, note: '四代住宅 6.3m 挑空年轻态露台（西南角坐式藤编吊床秋千 + 奶油户外休闲椅 + 电子篝火圆几 + 南向高脚观景吧台 + 迷你精酿冰吧）' },
+        { id: 'terrace', name: '空中微醺露台', area: '9.8㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 1.65, cz: 12.75, note: '四代住宅 6.3m 挑空年轻态露台（西南角坐式藤编吊床秋千 + 奶油户外休闲椅 + 电子篝火圆几 + 南向高脚观景吧台 + 东侧高低错落双高定盆栽绿植）' },
         { id: 'bed2', name: '南向电竞书房 (次卧2)', area: '9.1㎡', gift: '含2.1㎡飘窗', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向电竞书房（1.82m加长双屏RGB升降桌 + 上方双拼洞洞板 / 一体化岩板台面矮柜：左嵌黑玻冰吧+右宽幅暖光乐高手办陈列柜 / 上方整片大白墙直投80寸画面+东侧天花投影仪 / 东北L型衣柜与1.18m小床之间摆MUJI懒人沙发）' },
         { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，享 2.7㎡ 大飘窗与独立主卫' }
       ],
       even: [
         { id: 'bed1', name: '次卧 1 (儿童房)', area: '12.6㎡', gift: '含2.1㎡飘窗位·通顶落地窗', tagCls: 'gift-full', cx: 1.85, cz: 9.0, note: '3.30m 开间南向全明儿童房（南端设全屋同款通顶巨幕落地窗 + 1.2m 悬浮单人床 + 东墙 1.4m 学习书桌与茶玻吊柜 + 1.46m 立式钢琴 + 通顶3门茶玻衣柜）' },
-        { id: 'terrace', name: '南中空中大露台', area: '11.7㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 9.95, cz: 12.95, note: '偶数层全赠送 11.7㎡ 挑空大露台（直连次卧2与客厅阳台，东侧护栏精准对接主卧南窗格构交接竖挺 X=12.01m：藤编吊床+休闲椅 Lounge + 电子篝火圆几 + 南向高脚观景吧台 + 户外精酿冰吧）' },
+        { id: 'terrace', name: '南中空中大露台', area: '11.7㎡', gift: '全赠送·6.3m挑空', tagCls: 'gift-full', cx: 9.95, cz: 12.95, note: '偶数层全赠送 11.7㎡ 挑空大露台（直连次卧2与客厅阳台，东侧护栏精准对接主卧南窗格构交接竖挺 X=12.01m：藤编吊床+休闲椅 Lounge + 电子篝火圆几 + 南向高脚观景吧台 + 西侧高低错落双高定盆栽绿植）' },
         { id: 'bed2', name: '次卧 2 (直通大露台)', area: '11.1㎡', gift: '套内·连11.7㎡露台', tagCls: '', cx: 9.6, cz: 9.05, note: '3.00m 开间南向电竞房（1.82m加长升降桌+上方洞洞板 / 一体化岩板台面矮柜：左嵌黑玻冰吧+右宽幅乐高手办展示柜 / 上方大白墙直投80寸画面+天花投影仪 / 东北L型衣柜与床之间摆MUJI懒人沙发 / 南侧通顶落地移门直通 11.7㎡ 大露台）' },
         { id: 'master', name: '主卧', area: '16.6㎡', gift: '含2.7㎡飘窗', tagCls: '', cx: 12.9, cz: 9.0, note: '3.60m 阔绰南向主卧套房，玻璃布局与奇数层完全一致（左窄开启扇与右巨幕玻璃交接于 X=12.01m，露台东沿刚好收口于该竖挺交接处）' }
       ]
@@ -4461,25 +4461,61 @@
         });
       };
 
-      const addTerraceMiniBar = (cx, cz, faceSide = 'west') => {
-        const miniBarBody = makeBevelBox(0.40, 0.80, 0.74, 0.025, mats.furnitureMain);
-        miniBarBody.position.set(px(cx), 0.42, pz(cz));
-        const miniBarTop = makeBevelBox(0.42, 0.035, 0.76, 0.012, mats.sillStone);
-        miniBarTop.position.set(px(cx), 0.835, pz(cz));
-        const glassX = faceSide === 'west' ? cx - 0.215 : cx + 0.215;
-        const tFridgePivot = new THREE.Group();
-        tFridgePivot.position.set(px(glassX), 0, pz(cz + 0.33));
-        const tFridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.64, 0.32), mats.glass);
-        tFridgeGlass.position.set(0, 0.44, -0.16);
-        tFridgePivot.add(tFridgeGlass);
-        g.add(tFridgePivot);
-        registerDoor([tFridgeGlass], {
-          isOpen: false,
-          update: (t) => { tFridgePivot.rotation.y = (faceSide === 'west' ? 1 : -1) * Math.PI * 0.46 * t; }
-        });
-        const ledX1 = faceSide === 'west' ? cx - 0.206 : cx + 0.196;
-        addBox(g, ledX1, cz + 0.03, ledX1 + 0.010, cz + 0.31, 0.70, 0.73, mats.rgbCyan, false, false);
-        g.add(miniBarBody, miniBarTop);
+      // 露台精细高低错落景观盆栽 (岩石纹理花盆底座+暖光环 / 香槟金细腿花架 + PBR 高精绿植)
+      const addTerraceDesignerPlanter = (tx, tz, kind = 'tall', rotY = 0) => {
+        const pg = new THREE.Group();
+        pg.position.set(px(tx), 0.02, pz(tz));
+        if (kind === 'tall') {
+          // 1) 岩板圆台底座 + 竖棱肌理奶油石柱花座 + 顶部香槟金细环与微暖氛围洗光环
+          const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.205, 0.032, 24), mats.rockSlab || mats.sillStone);
+          baseDisc.position.y = 0.016;
+          baseDisc.castShadow = true; baseDisc.receiveShadow = true;
+          const colBody = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.175, 0.21, 24), mats.furnitureMain);
+          colBody.position.y = 0.137;
+          colBody.castShadow = true; colBody.receiveShadow = true;
+          const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.166, 0.008, 10, 28), mats.champagneGold);
+          goldRim.rotation.x = Math.PI / 2;
+          goldRim.position.y = 0.242;
+          const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.006, 8, 24), mats.warmGlow);
+          haloRing.rotation.x = Math.PI / 2;
+          haloRing.position.y = 0.246;
+          pg.add(baseDisc, colBody, goldRim, haloRing);
+          for (let ri = 0; ri < 12; ri++) {
+            const ang = (ri / 12) * Math.PI * 2;
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.185, 0.014), mats.furnitureWood);
+            rib.position.set(Math.cos(ang) * 0.166, 0.137, Math.sin(ang) * 0.166);
+            rib.rotation.y = -ang;
+            pg.add(rib);
+          }
+          g.add(pg);
+          placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
+            x: tx, z: tz, y: 0.26, targetW: 0.48, targetD: 0.48, targetH: 1.02, rotY, modernPot: true
+          });
+        } else {
+          // 2) 极简香槟金四腿花架 + 双圈加固环，托起饱满低矮绿植形成高低层次
+          const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.008, 10, 26), mats.champagneGold);
+          topRing.rotation.x = Math.PI / 2;
+          topRing.position.y = 0.295;
+          const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.006, 8, 24), mats.champagneGold);
+          midRing.rotation.x = Math.PI / 2;
+          midRing.position.y = 0.105;
+          pg.add(topRing, midRing);
+          for (let li = 0; li < 4; li++) {
+            const ang = (li / 4) * Math.PI * 2 + Math.PI / 4;
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.30, 8), mats.champagneGold);
+            leg.position.set(Math.cos(ang) * 0.148, 0.15, Math.sin(ang) * 0.148);
+            leg.castShadow = true;
+            pg.add(leg);
+          }
+          const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.142, 0.014, 22), mats.rockSlab || mats.sillStone);
+          tray.position.y = 0.292;
+          tray.receiveShadow = true;
+          pg.add(tray);
+          g.add(pg);
+          placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
+            x: tx, z: tz, y: 0.315, targetW: 0.40, targetD: 0.40, targetH: 0.56, rotY, modernPot: true
+          });
+        }
       };
 
       if (!isEven) {
@@ -4493,10 +4529,9 @@
         addFirepitTable(1.56, 12.64);
         addTerraceBar(2.02, 13.70, 1.16);
         addBox(g, 0.12, 13.88, 2.58, 13.91, 0.155, 0.175, mats.warmGlow, false, false);
-        addTerraceMiniBar(3.02, 12.81, 'west');
-        placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
-          x: 2.90, z: 13.52, y: 0.02, targetW: 0.44, targetD: 0.44, targetH: 0.96, modernPot: true
-        });
+        // 东侧原冰吧柜撤除，改置高低错落两座精细景观盆栽
+        addTerraceDesignerPlanter(2.94, 12.64, 'tall', 0.35);
+        addTerraceDesignerPlanter(2.92, 13.36, 'stand', -0.45);
       } else {
         // 偶数层 11.7㎡ 南中露台布局 (X: 8.1..11.1 Z: 11.45..14.00 + X: 11.1..12.01 Z: 12.20..14.00)
         addBox(g, 8.85, 12.30, 11.48, 13.70, 0.021, 0.030, mats.rugWarm, false, true);
@@ -4510,12 +4545,9 @@
         // 南侧高脚观景吧台 + 护栏底边氛围洗墙灯带
         addTerraceBar(9.52, 13.70, 1.12);
         addBox(g, 8.82, 13.88, 11.28, 13.91, 0.155, 0.175, mats.warmGlow, false, false);
-        // 西侧玻璃栏杆南段 (让开客厅阳台门 Z:11.55..12.18) 精酿冷饮水吧台
-        addTerraceMiniBar(8.38, 12.86, 'east');
-        // 双角点缀绿植
-        placeRealFurniture(g, './models/potted_plant_02/potted_plant_02_1k.gltf', {
-          x: 8.54, z: 13.52, y: 0.02, targetW: 0.44, targetD: 0.44, targetH: 0.96, modernPot: true
-        });
+        // 西侧玻璃栏杆南段 (让开客厅阳台门 Z:11.55..12.18)：撤除冰吧柜，改置高低错落两座精细景观盆栽
+        addTerraceDesignerPlanter(8.42, 12.66, 'tall', -0.35);
+        addTerraceDesignerPlanter(8.46, 13.38, 'stand', 0.45);
         placeRealFurniture(g, './models/potted_plant_04/potted_plant_04_1k.gltf', {
           x: 11.76, z: 12.40, y: 0.02, targetW: 0.34, targetD: 0.34, targetH: 0.46, modernPot: true
         });
