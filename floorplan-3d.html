@@ -2625,20 +2625,27 @@
         }),
         rugGaming: (() => {
           const c = document.createElement('canvas');
-          c.width = 256; c.height = 256;
+          c.width = 512; c.height = 512;
           const ctx = c.getContext('2d');
-          ctx.fillStyle = isBP ? '#1e293b' : '#dfe4ea';
-          ctx.fillRect(0, 0, 256, 256);
-          ctx.strokeStyle = 'rgba(99,102,241,0.22)';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(14, 14, 228, 228);
-          ctx.strokeStyle = 'rgba(6,182,212,0.25)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(14, 128); ctx.lineTo(242, 128); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(128, 14); ctx.lineTo(128, 242); ctx.stroke();
+          ctx.fillStyle = isBP ? '#1e293b' : (isClay ? '#f1f5f9' : '#dbd5cb');
+          ctx.fillRect(0, 0, 512, 512);
+          // 细腻羊毛编织肌理
+          ctx.fillStyle = isBP ? 'rgba(56,189,248,0.06)' : 'rgba(82,76,68,0.045)';
+          for (let i = 0; i < 512; i += 4) {
+            ctx.fillRect(i, 0, 1, 512);
+            ctx.fillRect(0, i, 512, 1);
+          }
+          // 克制极简北欧包豪斯双色拼块 (去除了杂乱十字网格与刺眼亮紫青线)
+          ctx.fillStyle = isBP ? 'rgba(56,189,248,0.18)' : (isClay ? '#cbd5e1' : '#525866');
+          ctx.fillRect(28, 28, 118, 456);
+          ctx.fillStyle = isBP ? 'rgba(148,163,184,0.22)' : (isClay ? '#e2e8f0' : '#c6beb1');
+          ctx.fillRect(146, 28, 338, 86);
+          ctx.strokeStyle = isBP ? 'rgba(125,211,252,0.4)' : 'rgba(255,252,247,0.55)';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(20, 20, 472, 472);
           const tex = new THREE.CanvasTexture(c);
           tex.colorSpace = THREE.SRGBColorSpace;
-          return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+          return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94 });
         })(),
         rugWarm: (() => {
           const c = document.createElement('canvas');
@@ -2757,7 +2764,7 @@
       { id: 'utility', name: '家政间', area: '4.3㎡', gift: '全赠送', tagCls: 'gift-full', cx: 6.7, cz: 0.78, note: '2.80m × 1.55m，北向全赠送家政空间，可叠放洗烘并设家政柜' },
       { id: 'kitchen', name: '厨房', area: '6.3㎡', gift: '套内', tagCls: '', cx: 6.7, cz: 2.68, note: '2.80m × 2.25m II型双一字平行厨房（西侧灶台烟机、东侧水槽），居中直通家政间北向落地大窗' },
       { id: 'storage', name: '储藏室 (八百库)', area: '1.4㎡', gift: '套内', tagCls: '', cx: 2.85, cz: 5.30, note: '0.90m × 1.60m 通顶双开八百库储藏间（800mm进深、左右双门门后一体7层收纳架 + L型内嵌灯带高柜）' },
-      { id: 'living', name: '客餐厅', area: '40.6㎡', gift: '含南阳台半赠送', tagCls: 'gift-half', cx: 5.7, cz: 7.9, note: '4.80m 大开间横竖一体客餐厅，南阳台默认封窗落地大玻璃，侧设小门直通空中露台' },
+      { id: 'living', name: '客餐厅', area: '40.6㎡', gift: '含南阳台半赠送', tagCls: 'gift-half', cx: 5.7, cz: 7.9, note: '4.80m 大开间横竖一体客餐厅，100寸超薄巨幕电视支持点击模拟开关机（OLED 开机光束 + Ambilight 背光 + 回音壁动态电平），南阳台默认封窗落地大玻璃' },
       { id: 'bath_guest', name: '客卫', area: '5.1㎡', gift: '含1.4㎡飘窗', tagCls: '', cx: 9.0, cz: 4.65, note: '1.80m × 2.85m 干湿分离明卫，北向带 1.4㎡ 飘窗' },
       { id: 'bed3', name: '次卧 3 (极简高定客房)', area: '8.8㎡', gift: '含2.3㎡飘窗', tagCls: '', cx: 11.45, cz: 4.55, note: '意式极简精品客房（南墙 1.80m 通顶4门衣柜 / 东墙 1.5m 悬浮高箱储物床+暖橡木极简背板与艺术挂画 / 北向全幅落地采光窗，西侧空间通透留白）' },
       { id: 'bath_master', name: '主卫', area: '4.9㎡', gift: '含1.0㎡飘窗', tagCls: '', cx: 13.85, cz: 4.65, note: '1.70m × 2.85m 主卧专属明卫，北向带 1.0㎡ 飘窗' },
@@ -4222,10 +4229,150 @@
         addBox(g, 3.374, 7.80, 3.392, 7.82, 0.04, wallH - 0.04, mats.warmGlow, false, false);
         addBox(g, 3.374, 10.38, 3.392, 10.40, 0.04, wallH - 0.04, mats.warmGlow, false, false);
 
-        // 100寸极简超薄巨幕电视 (宽 2.23m × 高 1.26m -> Z: 7.92..10.15, Y: 0.78..2.04) + 独立条形回音壁
-        addBox(g, 3.404, 7.92, 3.434, 10.15, 0.78, 2.04, mats.dividerFrame || mats.frame);
-        addBox(g, 3.434, 7.945, 3.442, 10.125, 0.805, 2.015, mats.furnitureAccent, false, false);
-        addBox(g, 3.41, 8.46, 3.49, 9.60, 0.62, 0.68, mats.dividerFrame || mats.frame); // 电视下方回音壁音响
+        // 100寸极简超薄巨幕电视 (宽 2.23m × 高 1.26m -> Z: 7.92..10.15, Y: 0.78..2.04) + 独立条形回音壁 (支持点击模拟开关机)
+        const tvBezel = addBox(g, 3.404, 7.92, 3.434, 10.15, 0.78, 2.04, mats.dividerFrame || mats.frame);
+        const tvDarkMat = new THREE.MeshStandardMaterial({
+          color: STATE.style === 'blueprint' ? 0x0f172a : 0x090d16,
+          roughness: 0.14,
+          metalness: 0.30,
+          wireframe: STATE.style === 'blueprint'
+        });
+        const tvDarkPanel = addBox(g, 3.434, 7.945, 3.440, 10.125, 0.805, 2.015, tvDarkMat, false, false);
+
+        // 电视背面 Ambilight 氛围洗墙背光 (开机亮起)
+        const tvBackMat = new THREE.MeshStandardMaterial({
+          color: 0xfde68a,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 1.4,
+          transparent: true,
+          opacity: 0.0,
+          roughness: 0.3
+        });
+        const tvBackGlow = new THREE.Mesh(new THREE.BoxGeometry(0.008, 1.32, 2.29), tvBackMat);
+        tvBackGlow.position.set(px(3.400), 1.41, pz(9.035));
+        g.add(tvBackGlow);
+
+        // 4K HDR 电视开机实景画面纹理
+        const tvScreenTex = (() => {
+          const c = document.createElement('canvas');
+          c.width = 512; c.height = 288;
+          const ctx = c.getContext('2d');
+          const sky = ctx.createLinearGradient(0, 0, 0, 210);
+          sky.addColorStop(0, '#0f172a');
+          sky.addColorStop(0.45, '#4c1d95');
+          sky.addColorStop(0.78, '#db2777');
+          sky.addColorStop(1, '#fb923c');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, 512, 288);
+          // 日落太阳与湖面倒影
+          const sun = ctx.createRadialGradient(256, 152, 8, 256, 152, 72);
+          sun.addColorStop(0, '#fff7ed');
+          sun.addColorStop(0.4, 'rgba(253, 186, 116, 0.85)');
+          sun.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = sun;
+          ctx.fillRect(140, 60, 232, 160);
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.moveTo(0, 200); ctx.lineTo(85, 138); ctx.lineTo(165, 174);
+          ctx.lineTo(255, 126); ctx.lineTo(355, 172); ctx.lineTo(435, 134);
+          ctx.lineTo(512, 178); ctx.lineTo(512, 212); ctx.lineTo(0, 212); ctx.closePath();
+          ctx.fill();
+          const lake = ctx.createLinearGradient(0, 210, 0, 288);
+          lake.addColorStop(0, '#312e81');
+          lake.addColorStop(1, '#090d16');
+          ctx.fillStyle = lake;
+          ctx.fillRect(0, 210, 512, 78);
+          ctx.fillStyle = 'rgba(253, 186, 116, 0.35)';
+          for (let y = 216; y < 276; y += 8) {
+            const w = 130 - (y - 216) * 1.4;
+            ctx.fillRect(256 - w / 2, y, w, 3);
+          }
+          // 底部极简影院播放条 HUD
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.fillRect(22, 238, 468, 32);
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText('▶  4K DOLBY VISION · LIVING CINEMA', 34, 258);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(300, 252, 170, 4);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(300, 252, 108, 4);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
+        })();
+        const tvDisplayMat = new THREE.MeshStandardMaterial({
+          map: tvScreenTex,
+          emissive: 0xffffff,
+          emissiveMap: tvScreenTex,
+          emissiveIntensity: 0.0,
+          transparent: true,
+          opacity: 0.0,
+          roughness: 0.28
+        });
+        const tvDisplayMesh = new THREE.Mesh(new THREE.BoxGeometry(0.004, 1.21, 2.18), tvDisplayMat);
+        tvDisplayMesh.position.set(px(3.442), 1.41, pz(9.035));
+        tvDisplayMesh.visible = false;
+        g.add(tvDisplayMesh);
+
+        // OLED 开机横向瞬亮光束 + 右下角待机红灯
+        const tvBootMat = new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 2.2,
+          transparent: true,
+          opacity: 0.0
+        });
+        const tvBootBeam = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.022, 2.14), tvBootMat);
+        tvBootBeam.position.set(px(3.443), 1.41, pz(9.035));
+        tvBootBeam.visible = false;
+        const tvStandbyDot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.006, 0.012, 0.024),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 })
+        );
+        tvStandbyDot.position.set(px(3.436), 0.79, pz(10.10));
+        g.add(tvBootBeam, tvStandbyDot);
+
+        // 电视下方条形回音壁音响 + 动态电平灯效
+        const soundbarMesh = addBox(g, 3.41, 8.46, 3.49, 9.60, 0.62, 0.68, mats.dividerFrame || mats.frame);
+        const sbEqBars = [];
+        for (let bi = 0; bi < 5; bi++) {
+          const bMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.6 });
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.018, 0.045), bMat);
+          bar.position.set(px(3.492), 0.65, pz(8.91 + bi * 0.06));
+          bar.visible = false;
+          sbEqBars.push(bar);
+          g.add(bar);
+        }
+
+        registerDoor([tvBezel, tvDarkPanel, tvDisplayMesh, soundbarMesh], {
+          isOpen: false,
+          excludeFromAllDoors: true,
+          update: (t) => {
+            const flash = t > 0.02 && t < 0.65 ? Math.sin(((t - 0.02) / 0.63) * Math.PI) : 0;
+            tvBootBeam.visible = flash > 0.04;
+            tvBootBeam.scale.z = Math.min(1, 0.06 + t * 2.4);
+            tvBootMat.opacity = flash * 0.95;
+
+            const screenT = Math.max(0, (t - 0.18) / 0.82);
+            tvDisplayMesh.visible = screenT > 0.01;
+            tvDisplayMat.opacity = screenT;
+            tvDisplayMat.emissiveIntensity = (STATE.style === 'blueprint' ? 0.25 : 0.82) * screenT;
+
+            tvBackMat.opacity = 0.75 * screenT;
+            tvStandbyDot.visible = t < 0.12;
+            sbEqBars.forEach((b) => { b.visible = screenT > 0.25; });
+          },
+          onTick: (elapsed, t) => {
+            if (t < 0.25) return;
+            const amp = Math.min(1, (t - 0.25) / 0.75);
+            tvBackMat.emissiveIntensity = (1.25 + 0.25 * Math.sin(elapsed * 2.2)) * amp;
+            sbEqBars.forEach((b, idx) => {
+              const lvl = 0.35 + 0.65 * Math.abs(Math.sin(elapsed * (3.8 + idx * 0.9) + idx * 1.1));
+              b.scale.y = lvl;
+            });
+          }
+        });
       })();
       // 高定客厅悬空岩板+香槟金+茶玻电视矮柜 (Z: 7.78..10.38, X: 3.40..3.85, 高 0.56m：两侧浅橡木竖纹抽屉 + 中段香槟金窄框茶玻展示格)
       (() => {
@@ -4442,7 +4589,7 @@
       });
       const sbTopGeo = new THREE.ExtrudeGeometry(sbShape, { depth: 0.04, bevelEnabled: false, curveSegments: 12 });
       sbTopGeo.rotateX(Math.PI / 2);
-      const sbTop = new THREE.Mesh(sbTopGeo, mats.sillStone);
+      const sbTop = new THREE.Mesh(sbTopGeo, mats.rockSlab);
       sbTop.position.y = 0.92;
       sbTop.castShadow = true;
       sbTop.receiveShadow = true;
@@ -4466,8 +4613,9 @@
           { match: /ceramic/i, color: 0xfaf7f2, roughness: 0.35 }
         ]
       });
-      // 中段背光洗墙灯带 + 悬浮玻璃杯架 + 实景同款双圆角悬浮茶玻展示酒柜 (Y: 1.68..2.38)
-      addBox(g, 7.95, 4.86, 7.98, 5.84, 0.93, 1.68, mats.warmGlow, false, false);
+      // 中段与客厅背景墙同款鱼肚灰岩板背墙 + 上沿隐藏暖光洗墙灯带 + 悬浮玻璃杯架 + 实景同款双圆角悬浮茶玻展示酒柜 (Y: 1.68..2.38)
+      addBox(g, 7.955, 4.84, 7.982, 5.88, 0.92, 1.68, mats.rockSlab);
+      addBox(g, 7.90, 4.92, 7.955, 5.80, 1.662, 1.68, mats.warmGlow, false, false);
       // 悬浮玻璃杯架 (Y=1.38) + 透明高脚红酒杯
       addBox(g, 7.80, 4.92, 7.98, 5.80, 1.375, 1.39, mats.wardrobeGlass, false, false);
       addBox(g, 7.795, 4.92, 7.805, 5.80, 1.372, 1.392, mats.champagneGold);
@@ -5360,7 +5508,11 @@
       };
 
       if (!isOpenStudy) {
-        addBox(g, 8.48, 8.05, 10.85, 11.12, 0.015, 0.025, mats.rugGaming, false, true);
+        // 极简北欧包豪斯拼色圆角地毯 (专设于懒人沙发+小床+白墙观影核心区 Z: 9.04..11.08，干爽让开进门口、L型衣柜、滚轮工学椅与书桌矮柜)
+        const gamingRug = makeBevelBox(2.02, 0.012, 2.04, 0.005, mats.rugGaming);
+        gamingRug.position.set(px(9.95), 0.020, pz(10.06));
+        gamingRug.receiveShadow = true;
+        g.add(gamingRug);
 
         // 西墙现代清爽白桌搭加长 1.82m 双电机电动升降电竞战区 (Z: 8.10..9.92)
         (() => {
@@ -5712,7 +5864,11 @@
         addBeanbagLounger(g, 10.48, 9.47, -Math.PI * 0.45, mats);
         addFramedJersey(g, 11.02, 1.72, 9.47, 0.72, 0.90, -Math.PI / 2, mats);
 
-        addModernBed(g, 10.07, 10.55, 1.18, 1.90, -Math.PI / 2, mats, { quiltMat: mats.furnitureMain, throwMat: mats.rugGaming, rgbUnder: true });
+        const gamingThrowMat = new THREE.MeshStandardMaterial({
+          color: STATE.style === 'blueprint' ? 0x6366f1 : (STATE.style === 'clay' ? 0xcbd5e1 : 0x525866),
+          roughness: 0.88
+        });
+        addModernBed(g, 10.07, 10.55, 1.18, 1.90, -Math.PI / 2, mats, { quiltMat: mats.furnitureMain, throwMat: gamingThrowMat, rgbUnder: true });
         addFramedArt(g, 11.02, 1.72, 10.55, 0.54, 0.68, -Math.PI / 2, 'cyber', mats);
 
         // 西墙大白墙直投方案：矮柜+主机上方 Z:9.44..11.20 (Y:1.30..2.29) 直投80寸 16:9 无边框画面 + 东侧天花投影仪 (点击可开关投影)
@@ -7978,6 +8134,7 @@
         }
       }
 
+      const elapsed = clock.elapsedTime;
       for (const ctrl of animatedDoors) {
         const target = ctrl.isOpen ? 1 : 0;
         if (Math.abs(target - ctrl.anim) > 0.001) {
@@ -7985,9 +8142,9 @@
           if (Math.abs(target - ctrl.anim) <= 0.001) ctrl.anim = target;
           ctrl.update(ctrl.anim);
         }
+        if (ctrl.onTick) ctrl.onTick(elapsed, ctrl.anim);
       }
 
-      const elapsed = clock.elapsedTime;
       for (const item of swayingItems) {
         item.pivot.rotation.x = Math.sin(elapsed * 1.35 + item.phase) * 0.035;
       }
