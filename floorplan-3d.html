@@ -183,17 +183,28 @@
         </div>
       </div>
 
+      <!-- 展示场景预设 (默认西边户，可一键切换其他组合场景) -->
+      <div>
+        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">展示场景</div>
+        <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
+          <button data-scene="west" class="scene-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">西边户 (默认)</button>
+          <button data-scene="east" class="scene-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">东边户 (原户)</button>
+          <button data-scene="twin" class="scene-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">双拼整栋 (1#)</button>
+          <button data-scene="full" class="scene-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">全区实景 (含邻栋)</button>
+        </div>
+      </div>
+
       <!-- 户型独立选择与双拼模式 -->
       <div>
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">户型独立选择</div>
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl mb-1.5">
-          <button data-unit="east" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">选中东户 (原户)</button>
-          <button data-unit="west" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">选中西户 (镜像)</button>
+          <button data-unit="east" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">选中东户 (原户)</button>
+          <button data-unit="west" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">选中西户 (镜像)</button>
         </div>
         <div class="grid grid-cols-2 gap-1.5 mb-2">
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">显示东户</span>
-            <input id="chkShowEast" type="checkbox" checked class="accent-indigo-500 w-4 h-4 rounded" />
+            <input id="chkShowEast" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
           </label>
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">显示西户</span>
@@ -240,7 +251,7 @@
           </label>
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">显示西侧倾斜户型 (19°双拼)</span>
-            <input id="chkNeighbors" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
+            <input id="chkNeighbors" type="checkbox" class="accent-sky-400 w-4 h-4 rounded" />
           </label>
         </div>
       </div>
@@ -2260,9 +2271,9 @@
       floorType: 'odd',         // 'odd' (奇数层 9.8㎡ 西南露台) | 'even' (偶数层 11.7㎡ 南中露台)
       layoutMode: '4bed',       // '4bed' (4室原格局) | '3bed_open' (4改3 · 7.8m大横厅开放式书房)
       heightMode: 'structural', // 'structural' (slab 0.15 + net 3.00 = 3.15) | 'clear' (wall 3.15)
-      showEast: true,
+      showEast: false,
       showWest: true,
-      activeUnit: 'east',       // 'east' | 'west'
+      activeUnit: 'west',       // 'east' | 'west' (默认聚焦西边户)
       storageOpen: false,       // 八百库默认闭合，可一键打开
       curtainsOpen: false,      // 落地窗薄纱窗帘默认合拢，支持点击或一键开合
       encloseBalcony: true,
@@ -2270,7 +2281,7 @@
       upperMode: 'ghost',       // 'ghost' | 'solid'
       showCeiling: false,
       realSunRoof: true,
-      showNeighbors: true,
+      showNeighbors: false,
       showEastFurniture: false, // 东户默认清水间（不放家具，可按需开启）
       showWestFurniture: true,  // 西户默认精装软装
       showLabels: true,
@@ -6931,6 +6942,7 @@
     // 西侧倾斜邻栋真实 3D 双拼户型 (与 1# 完全同款 143㎡ 双拼结构，南偏东 18.7°；精准对齐工程图，使邻栋东南角主卧外角与 1# 西南角齐平于同一南向基准线 Z=12.20m，保留 0.06m 建筑变形缝不重叠)
     function buildNeighborBuildings(mats) {
       const g = new THREE.Group();
+      if (!STATE.showNeighbors) return g;
       const pivot = new THREE.Group();
       pivot.position.set(px(0) - 31.828, 0, pz(2.4) + 5.230);
       pivot.rotation.y = 18.7 * Math.PI / 180;
@@ -7451,9 +7463,12 @@
     // =========================================================================
     let cameraFocusAnim = null;
     const TARGET_BOUNDS = { minX: -24.5, maxX: 10.5, minY: 0.0, maxY: 3.2, minZ: -11.0, maxZ: 10.5 };
+    function getTargetMinX() {
+      return STATE.showNeighbors ? -54.0 : TARGET_BOUNDS.minX;
+    }
 
     function clampTargetVec(v) {
-      v.x = THREE.MathUtils.clamp(v.x, TARGET_BOUNDS.minX, TARGET_BOUNDS.maxX);
+      v.x = THREE.MathUtils.clamp(v.x, getTargetMinX(), TARGET_BOUNDS.maxX);
       v.y = THREE.MathUtils.clamp(v.y, TARGET_BOUNDS.minY, TARGET_BOUNDS.maxY);
       v.z = THREE.MathUtils.clamp(v.z, TARGET_BOUNDS.minZ, TARGET_BOUNDS.maxZ);
       return v;
@@ -7535,6 +7550,16 @@
         master: { pos: [7.8, 4.2, 5.2], target: [5.4, 1.1, 1.8] },
         entry: { pos: [-1.5, 5.2, -7.8], target: [-3.5, 1.1, -5.0] }
       };
+      if (STATE.showNeighbors && (presetKey === 'overview' || presetKey === 'top')) {
+        if (isTwinMode()) {
+          return presetKey === 'overview'
+            ? { pos: [px(-11), 26.0, 34.0], target: [px(-11), 0.8, 1.0] }
+            : { pos: [px(-12), 42.0, 0.01], target: [px(-12), 0, 1.0] };
+        }
+        return presetKey === 'overview'
+          ? { pos: [px(-18), 23.0, 29.0], target: [px(-17), 0.8, 1.5] }
+          : { pos: [px(-18), 36.0, 0.01], target: [px(-18), 0, 1.5] };
+      }
       if (isTwinMode()) {
         if (presetKey === 'overview') return { pos: [3.5, 22.5, 28.0], target: [px(0) + 1.0, 0.8, 0.5] };
         if (presetKey === 'top') return { pos: [px(0), 34.0, 0.01], target: [px(0), 0, 0] };
@@ -8247,9 +8272,63 @@
       });
     });
 
+    function getCurrentSceneKey() {
+      if (STATE.showNeighbors && STATE.showEast && STATE.showWest) return 'full';
+      if (!STATE.showNeighbors && STATE.showEast && STATE.showWest) return 'twin';
+      if (!STATE.showNeighbors && !STATE.showEast && STATE.showWest) return 'west';
+      if (!STATE.showNeighbors && STATE.showEast && !STATE.showWest) return 'east';
+      return '';
+    }
+
+    function updateSceneUI() {
+      const curKey = getCurrentSceneKey();
+      document.querySelectorAll('.scene-btn').forEach(btn => {
+        const active = btn.dataset.scene === curKey;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-300', !active);
+        btn.classList.toggle('hover:bg-white/10', !active);
+      });
+    }
+
+    function applySceneMode(sceneKey) {
+      if (sceneKey === 'west') {
+        STATE.showWest = true;
+        STATE.showEast = false;
+        STATE.showNeighbors = false;
+        STATE.activeUnit = 'west';
+      } else if (sceneKey === 'east') {
+        STATE.showWest = false;
+        STATE.showEast = true;
+        STATE.showNeighbors = false;
+        STATE.activeUnit = 'east';
+      } else if (sceneKey === 'twin') {
+        STATE.showWest = true;
+        STATE.showEast = true;
+        STATE.showNeighbors = false;
+      } else if (sceneKey === 'full') {
+        STATE.showWest = true;
+        STATE.showEast = true;
+        STATE.showNeighbors = true;
+      }
+      document.getElementById('chkShowEast').checked = STATE.showEast;
+      document.getElementById('chkShowWest').checked = STATE.showWest;
+      document.getElementById('chkNeighbors').checked = STATE.showNeighbors;
+      selectUnit(STATE.activeUnit, false);
+      updateSceneUI();
+      rebuildScene();
+      updateSunlight();
+      flyTo('overview');
+    }
+
+    document.querySelectorAll('.scene-btn').forEach(btn => {
+      btn.addEventListener('click', () => applySceneMode(btn.dataset.scene));
+    });
+
     document.querySelectorAll('.unit-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         selectUnit(btn.dataset.unit, true);
+        updateSceneUI();
       });
     });
 
@@ -8268,6 +8347,7 @@
         STATE.activeUnit = 'east';
       }
       selectUnit(STATE.activeUnit, false);
+      updateSceneUI();
       rebuildScene();
       updateSunlight();
       flyTo('overview');
@@ -8352,7 +8432,9 @@
     });
     document.getElementById('chkNeighbors').addEventListener('change', (e) => {
       STATE.showNeighbors = e.target.checked;
+      updateSceneUI();
       rebuildScene();
+      updateSunlight();
     });
     document.getElementById('chkEastFurniture').addEventListener('change', (e) => {
       STATE.showEastFurniture = e.target.checked;
@@ -8544,7 +8626,7 @@
           controls.update();
         }
         const prevY = controls.target.y;
-        const clampedX = THREE.MathUtils.clamp(controls.target.x, TARGET_BOUNDS.minX, TARGET_BOUNDS.maxX);
+        const clampedX = THREE.MathUtils.clamp(controls.target.x, getTargetMinX(), TARGET_BOUNDS.maxX);
         const clampedY = THREE.MathUtils.clamp(prevY, TARGET_BOUNDS.minY, TARGET_BOUNDS.maxY);
         const clampedZ = THREE.MathUtils.clamp(controls.target.z, TARGET_BOUNDS.minZ, TARGET_BOUNDS.maxZ);
         if (clampedX !== controls.target.x || clampedY !== prevY || clampedZ !== controls.target.z) {
@@ -8582,6 +8664,8 @@
     });
 
     updateFloorUI();
+    selectUnit(STATE.activeUnit, false);
+    updateSceneUI();
     rebuildScene();
     updateSunlight();
     flyTo('overview', true);
