@@ -77,6 +77,26 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       box-shadow: 0 2px 8px rgba(0,0,0,0.3);
     }
+    .site-badge {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      line-height: 1.3;
+      white-space: nowrap;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .site-badge:hover {
+      transform: translateY(-2px) scale(1.04);
+      border-color: rgba(251, 191, 36, 0.9);
+      background: rgba(15, 23, 42, 0.96);
+    }
     /* Custom scrollbar for side panel */
     .panel-scroll::-webkit-scrollbar { width: 4px; }
     .panel-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 4px; }
@@ -100,11 +120,20 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         返回看板
       </a>
+      <div class="flex items-center bg-slate-950/80 p-0.5 rounded-xl border border-white/15 flex-wrap">
+        <button data-building="143" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition">1# 143</button>
+        <button data-building="235" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">2# 235</button>
+        <button data-building="3" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">3# 四联</button>
+        <button data-building="5" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">4/5# 180</button>
+        <button data-building="6" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">6# 180</button>
+        <button data-building="7" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">7# 两户</button>
+        <button data-building="8" class="bld-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-white/10 transition">8# 180</button>
+      </div>
       <div class="h-5 w-px bg-white/15"></div>
       <div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <h1 id="hudTitle" class="text-sm font-bold tracking-tight">嘉宏·万流江宁 143㎡ 奇数层 3D 造型图</h1>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">四代住宅</span>
+          <span id="buildingTagBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">四代住宅</span>
           <span id="heightBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/25 text-indigo-200 border border-indigo-400/35">层高 3.15m · 净高 3.00m</span>
           <span id="modelLoadBadge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/20 text-amber-200 border border-amber-400/35 hidden">⏳ 加载家具模型...</span>
         </div>
@@ -118,20 +147,22 @@
         <button data-floor="odd" class="floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">奇数层</button>
         <button data-floor="even" class="floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">偶数层</button>
       </div>
-      <div class="flex items-center bg-slate-950/75 p-0.5 rounded-xl border border-white/10">
+      <div class="only-143-only flex items-center bg-slate-950/75 p-0.5 rounded-xl border border-white/10">
         <button data-layout="4bed" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">4室原格局</button>
         <button data-layout="3bed_open" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 transition">4改3大横厅</button>
       </div>
       <button id="topStackBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">🏗️ 奇偶叠层</button>
+      <button id="towerFacadeBtn235" class="only-235 hidden px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">🏢 二栋立面(6层+皇冠)</button>
       <div class="h-4 w-px bg-white/15 mx-0.5"></div>
+      <button data-cam="site" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-sky-200 bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/25 transition">🗺️ 全区同框</button>
       <button data-cam="overview" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white transition">3D 全景</button>
       <button data-cam="top" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">顶视平面</button>
-      <button data-cam="living" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">客餐厅</button>
+      <button id="livingCamBtn" data-cam="living" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">客餐厅</button>
       <button id="terraceCamBtn" data-cam="terrace" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">9.8㎡ 挑空露台</button>
       <button data-cam="master" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">主卧套房</button>
-      <button data-cam="entry" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">独立入户/餐厨</button>
+      <button id="entryCamBtn" data-cam="entry" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">独立入户/餐厨</button>
       <div class="h-4 w-px bg-white/15 mx-0.5"></div>
-      <button id="storageDoorBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">🚪 打开八百库</button>
+      <button id="storageDoorBtn" class="only-143 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 transition">🚪 打开八百库</button>
       <button id="walkBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white transition flex items-center gap-1">
         <span>🚶</span> 第一人称漫游
       </button>
@@ -160,13 +191,22 @@
       <div>
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">楼层户型（四代住宅奇偶错层）</div>
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
-          <button data-floor="odd" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">奇数层 (9.8㎡露台)</button>
-          <button data-floor="even" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">偶数层 (11.7㎡露台)</button>
+          <button id="panelOddBtn" data-floor="odd" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">奇数层 (9.8㎡露台)</button>
+          <button id="panelEvenBtn" data-floor="even" class="floor-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">偶数层 (11.7㎡露台)</button>
+        </div>
+      </div>
+
+      <!-- 2# 235㎡ 专属：Archina 玻璃幕墙质感 -->
+      <div class="only-235 hidden">
+        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">幕墙玻璃质感 (参照 Archina 160922)</div>
+        <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
+          <button data-glass="archina" class="glass-btn py-1.5 rounded-lg text-[11px] font-medium bg-sky-600 text-white">蓝灰镀膜 Low-E</button>
+          <button data-glass="clear" class="glass-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">黄昏高透观景</button>
         </div>
       </div>
 
       <!-- 空间格局（4室 vs 4改3纯开放书房） -->
-      <div>
+      <div class="only-143-only">
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">空间格局（4改3 开放式大横厅）</div>
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
           <button data-layout="4bed" class="layout-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">4室原格局 (电竞房)</button>
@@ -176,15 +216,15 @@
 
       <!-- 层高与结构模式 -->
       <div>
-        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">3.15m 层高解析</div>
+        <div id="hmodeTitle" class="text-[11px] text-slate-400 mb-1.5 font-medium">3.15m 层高解析</div>
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
-          <button data-hmode="structural" class="hmode-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">结构 3.15m (净 3.0m)</button>
-          <button data-hmode="clear" class="hmode-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">墙体全高 3.15m</button>
+          <button id="hmodeStructBtn" data-hmode="structural" class="hmode-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">结构 3.15m (净 3.0m)</button>
+          <button id="hmodeClearBtn" data-hmode="clear" class="hmode-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">墙体全高 3.15m</button>
         </div>
       </div>
 
       <!-- 展示场景预设 (默认西边户，可一键切换其他组合场景) -->
-      <div>
+      <div class="only-143">
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">展示场景</div>
         <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl">
           <button data-scene="west" class="scene-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">西边户 (默认)</button>
@@ -196,32 +236,34 @@
 
       <!-- 户型独立选择与双拼模式 -->
       <div>
-        <div class="text-[11px] text-slate-400 mb-1.5 font-medium">户型独立选择</div>
-        <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl mb-1.5">
-          <button data-unit="east" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">选中东户 (原户)</button>
-          <button data-unit="west" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">选中西户 (镜像)</button>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5 mb-2">
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">显示东户</span>
-            <input id="chkShowEast" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
-          </label>
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">显示西户</span>
-            <input id="chkShowWest" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
-          </label>
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">东户放家具</span>
-            <input id="chkEastFurniture" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
-          </label>
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">西户放家具</span>
-            <input id="chkWestFurniture" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
-          </label>
+        <div class="only-143">
+          <div class="text-[11px] text-slate-400 mb-1.5 font-medium">户型独立选择</div>
+          <div class="grid grid-cols-2 gap-1 bg-slate-950/60 p-1 rounded-xl mb-1.5">
+            <button data-unit="east" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-white/10">选中东户 (原户)</button>
+            <button data-unit="west" class="unit-btn py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">选中西户 (镜像)</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 mb-2">
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+              <span class="text-xs">显示东户</span>
+              <input id="chkShowEast" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+              <span class="text-xs">显示西户</span>
+              <input id="chkShowWest" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+              <span class="text-xs">东户放家具</span>
+              <input id="chkEastFurniture" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
+            </label>
+            <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+              <span class="text-xs">西户放家具</span>
+              <input id="chkWestFurniture" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+            </label>
+          </div>
         </div>
         <div class="text-[11px] text-slate-400 mb-1.5 font-medium">四代住宅结构开关</div>
         <div class="space-y-1.5">
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+          <label class="only-143 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">打开八百库双开门</span>
             <input id="chkOpenStorage" type="checkbox" class="accent-amber-500 w-4 h-4 rounded" />
           </label>
@@ -230,10 +272,18 @@
             <button id="closeAllDoorsBtn" class="py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-[11px] font-medium text-slate-300 transition">全屋一键关门</button>
           </div>
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">拉开落地窗薄纱窗帘</span>
+            <span id="curtainLabelText" class="text-xs">拉开落地窗薄纱窗帘</span>
             <input id="chkOpenCurtains" type="checkbox" class="accent-amber-400 w-4 h-4 rounded" />
           </label>
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+          <label class="only-235 hidden flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+            <span class="text-xs">显示室内软装家具</span>
+            <input id="chkFurniture235" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+          </label>
+          <label class="only-235 hidden flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+            <span class="text-xs">显示香槟金曲线立面饰条</span>
+            <input id="chkFacadeTrim235" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded" />
+          </label>
+          <label class="only-143 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">客厅南阳台封窗</span>
             <input id="chkEncloseBalcony" type="checkbox" checked class="accent-indigo-500 w-4 h-4 rounded" />
           </label>
@@ -246,12 +296,16 @@
             <button data-umode="solid" class="umode-btn py-1 rounded-lg text-[10px] font-medium text-slate-300 hover:bg-white/10">实体日照遮挡</button>
           </div>
           <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
-            <span class="text-xs">显示 3.15m 封闭顶板</span>
+            <span id="ceilingLabelText" class="text-xs">显示 3.15m 封闭顶板</span>
             <input id="chkCeiling" type="checkbox" class="accent-indigo-500 w-4 h-4 rounded" />
           </label>
-          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+          <label class="only-143-only flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
             <span class="text-xs">显示西侧倾斜户型 (19°双拼)</span>
             <input id="chkNeighbors" type="checkbox" class="accent-sky-400 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">
+            <span class="text-xs">同图显示其余楼栋 (未选轻渲染)</span>
+            <input id="chkShowSiteBuildings" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
           </label>
         </div>
       </div>
@@ -340,8 +394,8 @@
     <span>点击标签 / 双击直达</span>
   </div>
 
-  <!-- 漫游 2D 户型小地图 (左下角) -->
-  <div id="walkMiniMapWrap" class="fixed bottom-3 left-3 z-20 hidden bg-slate-900/90 backdrop-blur-md text-slate-100 rounded-2xl border border-white/15 shadow-2xl p-2.5 select-none">
+  <!-- 漫游 2D 户型小地图 (左上雷达位，避开底部漫游控制栏) -->
+  <div id="walkMiniMapWrap" class="fixed top-28 left-3 z-20 hidden bg-slate-900/90 backdrop-blur-md text-slate-100 rounded-2xl border border-white/15 shadow-2xl p-2.5 select-none">
     <div class="flex items-center justify-between gap-3 mb-1.5 px-0.5">
       <div class="flex items-center gap-1.5">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -359,8 +413,8 @@
   <div id="walkHud" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 hidden flex flex-col items-center gap-2 max-w-[95vw]">
     <div class="bg-slate-900/92 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl border border-emerald-400/35 shadow-2xl flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs">
       <div class="flex items-center gap-1.5">
-        <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold" id="walkLocBadge">📍 客餐厅</span>
-        <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-200 border border-amber-400/25 font-mono text-[11px]" id="walkCompassBadge">🧭 北 ↑</span>
+        <span class="px-2.5 py-0.5 rounded-lg bg-slate-950/95 text-emerald-300 border border-emerald-400/50 font-semibold shadow-sm" id="walkLocBadge">📍 客餐厅</span>
+        <span class="px-2 py-0.5 rounded-lg bg-slate-950/90 text-amber-200 border border-amber-400/35 font-mono text-[11px]" id="walkCompassBadge">🧭 北 ↑</span>
       </div>
       <div class="h-3.5 w-px bg-white/15 hidden sm:block"></div>
       <div class="flex items-center gap-1 bg-slate-950/60 p-0.5 rounded-xl border border-white/10" title="漫游镜头广角（越大物体视觉比例越小、空间越通透）">
@@ -370,7 +424,7 @@
         <button data-wfov="88" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">88°</button>
         <button data-wfov="94" class="wfov-btn px-2 py-0.5 rounded-lg text-[11px] text-slate-300 hover:bg-white/10 transition">94°</button>
       </div>
-      <span class="text-[11px] text-slate-400 hidden lg:inline">W/S 走 · A/D 转头 · Q/E 平移 · Shift 加速 · 拖拽环顾 · 点门开关</span>
+      <span class="text-[11px] text-slate-400 hidden 2xl:inline">W/S 走 · A/D 转头 · Q/E 平移 · Shift 加速 · 拖拽环顾 · 点门开关</span>
       <button id="exitWalkBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/85 hover:bg-rose-500 text-white font-medium transition">退出漫游 (Esc)</button>
     </div>
     <!-- 方向键辅助（触控/鼠标可点） -->
@@ -467,6 +521,8 @@
         tintHex = 0xfff8ef, liftEmissive = 0x3d3328, liftIntensity = 0.24,
         materialOverrides = null, collidable = (y < 0.25 && (!targetH || targetH > 0.30))
       } = spec;
+      const targetWX = px(x);
+      const targetWZ = pz(z);
       let activeFallback = fallbackGroup;
       if (!activeFallback && collidable && targetW && targetD && targetH) {
         activeFallback = new THREE.Group();
@@ -481,7 +537,7 @@
           new THREE.BoxGeometry(targetW * 0.86, targetH * 0.82, targetD * 0.86),
           fbMat
         );
-        fbMesh.position.set(px(x), y + (targetH * 0.82) / 2, pz(z));
+        fbMesh.position.set(targetWX, y + (targetH * 0.82) / 2, targetWZ);
         fbMesh.castShadow = true;
         fbMesh.receiveShadow = true;
         activeFallback.add(fbMesh);
@@ -601,8 +657,8 @@
         const fitBox = new THREE.Box3().setFromObject(holder);
         const center = new THREE.Vector3();
         fitBox.getCenter(center);
-        holder.position.x += px(x) - center.x;
-        holder.position.z += pz(z) - center.z;
+        holder.position.x += targetWX - center.x;
+        holder.position.z += targetWZ - center.z;
         holder.position.y += y - fitBox.min.y;
 
         if (activeFallback) {
@@ -614,6 +670,7 @@
           slot.remove(activeFallback);
         }
         slot.add(holder);
+        if (typeof requestRender === 'function') requestRender();
 
         if (collidable) {
           holder.updateMatrixWorld(true);
@@ -2258,20 +2315,66 @@
     // 1. 精确坐标系统 (单位: 米 m; X=东, Z=南, Y=上; 原点在户型包围盒中心)
     //    原始总尺寸: X = 0 .. 14.70 m, Z = 0 .. 14.00 m
     // =========================================================================
-    const TOTAL_W = 14.70;
-    const TOTAL_D = 14.00;
-    const OX = TOTAL_W / 2; // 7.35
-    const OZ = TOTAL_D / 2; // 7.00
+    let TOTAL_W = 14.70;
+    let TOTAL_D = 14.00;
+    let OX = TOTAL_W / 2; // 7.35
+    let OZ = TOTAL_D / 2; // 7.00
+    const SITE_143_CENTER_X = -7.35;
+    const SITE_235_OFFSET = { x: 30.80, z: 0.875 };
+    const SITE_3_OFFSET = { x: 99.40, z: -8.85 };   // 3# 东北无斜四联 (143㎡×4)
+    const SITE_5_OFFSET = { x: -58.59, z: 78.08 };  // 4#/5# 西南 180㎡ 双拼
+    const SITE_6_OFFSET = { x: -0.03, z: 72.90 };   // 6# 南中 180㎡ 双拼
+    const SITE_7_OFFSET = { x: 51.21, z: 64.66 };   // 7# 南排中东 143㎡ 东西两户
+    const SITE_8_OFFSET = { x: 103.37, z: 59.17 };  // 8# 东南 180㎡ 双拼
     const px = (x) => x - OX;
     const pz = (z) => z - OZ;
+    function is180Building(buildingId = STATE.building) {
+      return buildingId === '5' || buildingId === '6' || buildingId === '8';
+    }
+    function getOffset180(buildingId = STATE.building) {
+      if (buildingId === '5') return SITE_5_OFFSET;
+      if (buildingId === '6') return SITE_6_OFFSET;
+      if (buildingId === '8') return SITE_8_OFFSET;
+      return SITE_6_OFFSET;
+    }
+    function getSiteShift143(buildingId = STATE.building, twinIdx = 0) {
+      if (buildingId === '7') {
+        return { dx: SITE_7_OFFSET.x - SITE_143_CENTER_X, dz: SITE_7_OFFSET.z };
+      }
+      if (buildingId === '3') {
+        const cx = twinIdx === 1 ? (SITE_3_OFFSET.x + 14.70) : (SITE_3_OFFSET.x - 14.70);
+        return { dx: cx - SITE_143_CENTER_X, dz: SITE_3_OFFSET.z };
+      }
+      return { dx: 0, dz: 0 };
+    }
+    function syncBuildingDimensions() {
+      if (STATE.building === '235') {
+        TOTAL_W = 22.90; TOTAL_D = 14.65;
+      } else if (is180Building(STATE.building)) {
+        TOTAL_W = 20.80; TOTAL_D = (STATE.floorType === 'odd' ? 12.30 : 12.80);
+      } else {
+        TOTAL_W = 14.70; TOTAL_D = 14.00;
+      }
+      OX = TOTAL_W / 2;
+      OZ = TOTAL_D / 2;
+    }
 
+    const urlUnitRaw = new URLSearchParams(window.location.search).get('unit');
+    const urlUnit = urlUnitRaw === '4' ? '5' : urlUnitRaw;
+    const initialBuilding = ['235', '3', '5', '6', '7', '8'].includes(urlUnit) ? urlUnit : '143';
     // 高度参数
     const STATE = {
+      building: initialBuilding, // '143'|'235'|'3'|'5'(SW 4/5#)|'6'|'7'|'8'
+      showSiteBuildings: true,  // 同图按需显示其余楼栋轻渲染轮廓
+      glassMode: 'archina',     // 'archina' (蓝灰镀膜 Low-E) | 'clear' (黄昏高透观景)
+      showFurniture235: true,
+      showFacadeTrim235: true,
+      showTowerFacade235: false,
       style: 'warm',            // 'warm' | 'clay' | 'blueprint'
-      floorType: 'odd',         // 'odd' (奇数层 9.8㎡ 西南露台) | 'even' (偶数层 11.7㎡ 南中露台)
+      floorType: 'odd',         // 'odd' (奇数层) | 'even' (偶数层)
       layoutMode: '4bed',       // '4bed' (4室原格局) | '3bed_open' (4改3 · 7.8m大横厅开放式书房)
-      heightMode: 'structural', // 'structural' (slab 0.15 + net 3.00 = 3.15) | 'clear' (wall 3.15)
-      showEast: false,
+      heightMode: 'structural', // 'structural' | 'clear'
+      showEast: ['3', '5', '6', '7', '8'].includes(initialBuilding),
       showWest: true,
       activeUnit: 'west',       // 'east' | 'west' (默认聚焦西边户)
       storageOpen: false,       // 八百库默认闭合，可一键打开
@@ -2293,6 +2396,12 @@
       sunHour: 10.5,
       season: 'equinox'
     };
+    syncBuildingDimensions();
+    let unit235Module = null;
+    let unit235Groups = null;
+    let unit180Module = null;
+    let unit180Groups = null;
+    let _rebuildToken = 0;
 
     function isTwinMode() {
       return STATE.showEast && STATE.showWest;
@@ -2313,9 +2422,9 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.FogExp2(0x0f172a, 0.0038);
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.0014);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.15, 320);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.15, 650);
     camera.position.set(13.8, 17.5, 19.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
@@ -2345,8 +2454,18 @@
     controls.zoomSpeed = 1.25;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.minDistance = 0.45;         // 允许拉近进入八百库/卫浴等紧凑空间
-    controls.maxDistance = 135;
+    controls.maxDistance = 360;
     controls.target.set(0.3, 1.0, 0.2);
+
+    // 按需渲染调度器 (无交互与动画时停止 GPU 空转)
+    let _renderQueued = false;
+    function requestRender() {
+      if (!_renderQueued) {
+        _renderQueued = true;
+        requestAnimationFrame(animate);
+      }
+    }
+    controls.addEventListener('change', requestRender);
 
     // 灯光系统 (暖白漫反射补光 + 对向柔和环境反射，避免顶板遮阴下室内偏冷灰发暗)
     const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xc4bbb0, 0.96);
@@ -2376,16 +2495,16 @@
     scene.add(bounceLight);
 
     // 地基网格与周围参考地平面
-    const groundGeo = new THREE.PlaneGeometry(240, 240);
+    const groundGeo = new THREE.PlaneGeometry(460, 380);
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
     const groundMesh = new THREE.Mesh(groundGeo, groundMat);
     groundMesh.rotation.x = -Math.PI / 2;
-    groundMesh.position.set(px(-20), -0.17, pz(25));
+    groundMesh.position.set(25, -0.17, 32);
     groundMesh.receiveShadow = true;
     scene.add(groundMesh);
 
-    const gridHelper = new THREE.GridHelper(180, 90, 0x334155, 0x1e293b);
-    gridHelper.position.set(px(-20), -0.16, pz(25));
+    const gridHelper = new THREE.GridHelper(380, 190, 0x334155, 0x1e293b);
+    gridHelper.position.set(25, -0.16, 32);
     scene.add(gridHelper);
     scene.add(sunLight.target);
 
@@ -2451,6 +2570,25 @@
         });
       };
       const tileFloorMat = makeWarmTileMat();
+      const is235 = STATE.building === '235';
+      const isArchinaGlass = is235 && STATE.glassMode === 'archina';
+      const makePradaGreenMat = () => {
+        if (isBP || isClay) return new THREE.MeshStandardMaterial({ color: isBP ? 0x065f46 : 0x64748b, roughness: 0.4 });
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#19382e'; ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = 'rgba(209, 232, 220, 0.26)';
+        for (let i = 0; i < 8; i++) {
+          ctx.lineWidth = 1 + (i % 2) * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, 20 + i * 30);
+          ctx.bezierCurveTo(80, i * 28, 160, 40 + i * 26, 256, 15 + i * 32);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.22, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.16 });
+      };
 
       return {
         slab: new THREE.MeshStandardMaterial({
@@ -2527,7 +2665,17 @@
           roughness: 0.68
         }),
         foyerTile: tileFloorMat,
-        glass: new THREE.MeshPhysicalMaterial({
+        glass: is235 ? new THREE.MeshPhysicalMaterial({
+          color: isBP ? 0x38bdf8 : (isArchinaGlass ? 0x6c879f : 0xa5c3d9),
+          transparent: true,
+          opacity: isBP ? 0.28 : (isArchinaGlass ? 0.42 : 0.24),
+          roughness: isArchinaGlass ? 0.05 : 0.06,
+          metalness: isArchinaGlass ? 0.18 : 0.08,
+          clearcoat: isBP ? 0.0 : 1.0,
+          clearcoatRoughness: 0.04,
+          reflectivity: isArchinaGlass ? 0.96 : 0.72,
+          side: THREE.DoubleSide
+        }) : new THREE.MeshPhysicalMaterial({
           color: isBP ? 0x38bdf8 : 0xbae6fd,
           transparent: true,
           opacity: isBP ? 0.28 : 0.34,
@@ -2535,6 +2683,45 @@
           metalness: 0.1,
           side: THREE.DoubleSide
         }),
+        terraceGlass: new THREE.MeshPhysicalMaterial({
+          color: isBP ? 0x38bdf8 : (isArchinaGlass ? 0x9bb7cb : 0xc0d8ea),
+          transparent: true,
+          opacity: isBP ? 0.28 : (isArchinaGlass ? 0.38 : 0.25),
+          roughness: 0.07,
+          metalness: 0.12,
+          clearcoat: isBP ? 0.0 : 0.92,
+          clearcoatRoughness: 0.06,
+          reflectivity: 0.9,
+          side: THREE.DoubleSide
+        }),
+        drapeCurtain: (() => {
+          const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = isBP ? '#3b82f6' : (isClay ? '#cbd5e1' : '#cfc5b7'); ctx.fillRect(0, 0, 64, 64);
+          ctx.fillStyle = isBP ? 'rgba(96,165,250,0.25)' : 'rgba(120,108,92,0.18)';
+          for (let x = 0; x < 64; x += 3) ctx.fillRect(x, 0, 1, 64);
+          for (let y = 0; y < 64; y += 5) ctx.fillRect(0, y, 64, 1);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(8, 4);
+          return new THREE.MeshStandardMaterial({
+            map: tex, color: 0xffffff, roughness: 0.90, metalness: 0.0, side: THREE.DoubleSide
+          });
+        })(),
+        champagneSilver: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x93c5fd : (isClay ? 0xdbeafe : 0xd5c9b6),
+          roughness: 0.24, metalness: 0.74
+        }),
+        darkBronze: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x475569 : (isClay ? 0x64748b : 0x3d3630),
+          roughness: 0.34, metalness: 0.65
+        }),
+        walnutWood: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x3b82f6 : (isClay ? 0xcbd5e1 : 0x6e4e35),
+          roughness: 0.52
+        }),
+        pradaGreen: makePradaGreenMat(),
         sheerCurtain: (() => {
           const c = document.createElement('canvas');
           c.width = 64; c.height = 64;
@@ -2781,6 +2968,22 @@
           transparent: true,
           opacity: 0.55,
           side: THREE.DoubleSide
+        }),
+        lightShellBody: new THREE.MeshPhysicalMaterial({
+          color: isBP ? 0x38bdf8 : (isClay ? 0x94a3b8 : 0x7aa4c9),
+          emissive: isBP ? 0x0c4a6e : 0x0f172a,
+          emissiveIntensity: 0.20,
+          transparent: true,
+          opacity: isBP ? 0.24 : 0.30,
+          roughness: 0.25,
+          metalness: 0.14,
+          depthWrite: false
+        }),
+        lightShellDeck: new THREE.MeshStandardMaterial({
+          color: isBP ? 0x1e3a8a : (isClay ? 0xcbd5e1 : 0x475569),
+          transparent: true,
+          opacity: 0.45,
+          roughness: 0.7
         })
       };
     }
@@ -2788,6 +2991,11 @@
     // 场景分层容器
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
+
+    let lightSiteGroup = new THREE.Group();
+    let lightSwitchMeshes = [];
+    let building3Twin2Group = null;
+    let building3Twin2Refs = null;
 
     let structureGroup = new THREE.Group();
     let furnitureGroup = new THREE.Group();
@@ -2818,6 +3026,7 @@
       ctrl.toggle = () => {
         ctrl.isOpen = !ctrl.isOpen;
         if (ctrl.onToggle) ctrl.onToggle(ctrl.isOpen);
+        requestRender();
       };
       animatedDoors.push(ctrl);
       for (const m of hitMeshes) {
@@ -2861,6 +3070,12 @@
     };
 
     function getRooms(floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
+      if (STATE.building === '235' && unit235Module) {
+        return unit235Module.getRooms(floorType);
+      }
+      if (is180Building(STATE.building) && unit180Module) {
+        return unit180Module.getRooms(floorType);
+      }
       const isOpen = layoutMode === '3bed_open';
       const isEven = floorType === 'even';
       const list = [...BASE_ROOMS, ...FLOOR_SPECIFIC_ROOMS[floorType]].map(r => ({ ...r }));
@@ -2914,6 +3129,12 @@
     };
 
     function getRoomZones(floorType = STATE.floorType, layoutMode = STATE.layoutMode) {
+      if (STATE.building === '235' && unit235Module) {
+        return unit235Module.getRoomZones(floorType);
+      }
+      if (is180Building(STATE.building) && unit180Module) {
+        return unit180Module.getRoomZones(floorType);
+      }
       const zones = [...BASE_ROOM_ZONES, ...FLOOR_SPECIFIC_ZONES[floorType]].map(z => ({ ...z }));
       if (layoutMode === '3bed_open') {
         const b2z = zones.find(z => z.id === 'bed2');
@@ -7138,13 +7359,349 @@
       return g;
     }
 
+    function addLightShellVolume(parent, targetId, x1, x2, z1, z2, y1, y2, bodyMat, lineMat) {
+      const w = x2 - x1;
+      const d = z2 - z1;
+      const h = y2 - y1;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+      mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      mesh.userData.switchBuilding = targetId;
+      lightSwitchMeshes.push(mesh);
+      parent.add(mesh);
+
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), lineMat);
+      edges.position.copy(mesh.position);
+      parent.add(edges);
+      return mesh;
+    }
+
+    function createSiteBadge(titleText, subText, targetId, posX, posY, posZ) {
+      const div = document.createElement('div');
+      div.className = 'site-badge';
+      div.innerHTML = `<div style="font-size:12px;font-weight:700;letter-spacing:0.02em;">${titleText}</div><div style="font-size:10px;color:#7dd3fc;margin-top:2px;">${subText}</div>`;
+      div.addEventListener('pointerdown', (e) => e.stopPropagation());
+      div.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activateSiteTarget(targetId);
+      });
+      const lbl = new CSS2DObject(div);
+      lbl.position.set(posX, posY, posZ);
+      return lbl;
+    }
+
+    function populateHalf143Shell(parent, side, zRef, hMain, mats, lineMat, targetId) {
+      const sz = (z) => z - zRef;
+      const sx = (a, b) => (side === 'east' ? [a, b] : [-b, -a]);
+      const [px1, px2] = sx(0.01, 14.85);
+      const [mx1, mx2] = sx(0.01, 14.70);
+      const [nx1, nx2] = sx(0.01, 7.80);
+      const [tx1, tx2] = sx(0.01, 6.10);
+
+      addLightShellVolume(parent, targetId, px1, px2, sz(-0.10), sz(14.15), -0.10, 0.0, mats.lightShellDeck, lineMat);
+      addLightShellVolume(parent, targetId, mx1, mx2, sz(3.00), sz(12.20), 0, hMain, mats.lightShellBody, lineMat);
+      addLightShellVolume(parent, targetId, nx1, nx2, sz(0.00), sz(3.00), 0, hMain, mats.lightShellBody, lineMat);
+      addLightShellVolume(parent, targetId, tx1, tx2, sz(12.20), sz(14.00), 0, hMain * 0.55, mats.lightShellBody, lineMat);
+
+      const band = new THREE.Mesh(new THREE.BoxGeometry(14.74, 0.14, 9.32), mats.champagneGold);
+      band.position.set(side === 'east' ? 7.38 : -7.38, 3.12, sz(7.60));
+      band.castShadow = false;
+      parent.add(band);
+    }
+
+    function buildLightHalfUnit143(mats, side) {
+      const g = new THREE.Group();
+      g.position.set(-7.35, 0, 0);
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x93c5fd, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+      const targetId = side === 'east' ? 'east143' : 'west143';
+      populateHalf143Shell(g, side, 7.00, hMain, mats, lineMat, targetId);
+      const badgeTitle = side === 'east' ? '1# 东边户 (原户)' : '1# 西边户 (镜像)';
+      g.add(createSiteBadge(badgeTitle, '轻渲染概览 · 点击开启显示 →', targetId, side === 'east' ? 7.35 : -7.35, hMain + 1.35, 0));
+      return g;
+    }
+
+    function populateTwin143Shell(parent, zRef, hMain, mats, lineMat, targetId) {
+      const sz = (z) => z - zRef;
+      // 基地台基
+      addLightShellVolume(parent, targetId, -14.85, 14.85, sz(-0.10), sz(14.15), -0.10, 0.0, mats.lightShellDeck, lineMat);
+      // 东西双拼主体轮廓（对称真实外框）
+      addLightShellVolume(parent, targetId, -14.70, 14.70, sz(3.00), sz(12.20), 0, hMain, mats.lightShellBody, lineMat);
+      // 北侧双入户核心筒突出段
+      addLightShellVolume(parent, targetId, -7.80, 7.80, sz(0.00), sz(3.00), 0, hMain, mats.lightShellBody, lineMat);
+      // 南向 9.8 / 11.7㎡ 挑空露台轻质轮廓
+      addLightShellVolume(parent, targetId, -6.10, 6.10, sz(12.20), sz(14.00), 0, hMain * 0.55, mats.lightShellBody, lineMat);
+
+      // 香槟金水平腰线装饰条
+      const band = new THREE.Mesh(new THREE.BoxGeometry(29.52, 0.14, 9.32), mats.champagneGold);
+      band.position.set(0, 3.12, sz(7.60));
+      band.castShadow = false;
+      parent.add(band);
+    }
+
+    function buildLightShell143(mats) {
+      const g = new THREE.Group();
+      g.position.set(-7.35, 0, 0);
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x93c5fd, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+      populateTwin143Shell(g, 7.00, hMain, mats, lineMat, '143');
+      g.add(createSiteBadge('1# · 143㎡ 双拼四代', '轻渲染概览 · 点击切换精看 →', '143', 0, hMain + 1.35, 0));
+      return g;
+    }
+
+    function buildLightShellTilted(mats) {
+      const g = new THREE.Group();
+      // 精确对齐工程总图 18.7° 西侧倾斜双拼中心（-39.178, 0, 0.630）
+      g.position.set(-39.178, 0, 0.630);
+      g.rotation.y = 18.7 * Math.PI / 180;
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x93c5fd, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+      populateTwin143Shell(g, 2.40, hMain, mats, lineMat, 'neighbor143');
+      g.add(createSiteBadge('西侧倾斜单元 (18.7°双拼)', '轻渲染概览 · 点击查看详情 →', 'neighbor143', 0, hMain + 1.35, 4.8));
+      return g;
+    }
+
+    function buildLightShell3(mats) {
+      const g = new THREE.Group();
+      g.position.set(SITE_3_OFFSET.x, 0, SITE_3_OFFSET.z);
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x93c5fd, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+
+      [-14.70, 14.70].forEach((offsetX) => {
+        const sub = new THREE.Group();
+        sub.position.x = offsetX;
+        populateTwin143Shell(sub, 7.00, hMain, mats, lineMat, '3');
+        g.add(sub);
+      });
+      g.add(createSiteBadge('3# · 143㎡ 无斜四联 (4户/层)', '轻渲染概览 · 点击切换精看 →', '3', 0, hMain + 1.55, 0));
+      return g;
+    }
+
+    function buildLightShell7(mats) {
+      const g = new THREE.Group();
+      g.position.set(SITE_7_OFFSET.x, 0, SITE_7_OFFSET.z);
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x93c5fd, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+      populateTwin143Shell(g, 7.00, hMain, mats, lineMat, '7');
+      g.add(createSiteBadge('7# · 143㎡ 东西两户双拼', '轻渲染概览 · 点击切换精看 →', '7', 0, hMain + 1.35, 0));
+      return g;
+    }
+
+    function buildLightShell180(targetId, offset, badgeTitle, mats) {
+      const g = new THREE.Group();
+      g.position.set(offset.x, 0, offset.z);
+      const isBP = STATE.style === 'blueprint';
+      const isEven = STATE.floorType === 'even';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x7dd3fc, transparent: true, opacity: 0.72 });
+      const hMain = STATE.showUpperGhost ? 6.30 : 3.15;
+      const dTotal = isEven ? 12.80 : 12.30;
+      const sz = (z) => z - dTotal / 2;
+
+      // 台基 (41.60m 东西双拼总宽)
+      addLightShellVolume(g, targetId, -21.0, 21.0, sz(-0.10), sz(dTotal + 0.10), -0.10, 0.0, mats.lightShellDeck, lineMat);
+      // 东西双拼主体轮廓 (x: -20.80 .. +20.80)
+      addLightShellVolume(g, targetId, -20.80, 20.80, sz(3.00), sz(isEven ? 11.40 : 11.30), 0, hMain, mats.lightShellBody, lineMat);
+      // 北侧双独立入户核心筒 & 4.7㎡ 家政突出段
+      addLightShellVolume(g, targetId, -8.90, 8.90, sz(1.50), sz(3.00), 0, hMain, mats.lightShellBody, lineMat);
+      addLightShellVolume(g, targetId, -5.75, 5.75, sz(0.00), sz(1.50), 0, hMain, mats.lightShellBody, lineMat);
+
+      // 挑空露台轻质轮廓：偶数层靠分户中心对称双拼 14.4㎡ (-5..+5) vs 奇数层南中双弧 14.3㎡
+      if (isEven) {
+        addLightShellVolume(g, targetId, -5.00, 5.00, sz(9.90), sz(12.80), 0, hMain * 0.45, mats.lightShellBody, lineMat);
+      } else {
+        addLightShellVolume(g, targetId, -16.80, -10.80, sz(9.90), sz(12.30), 0, hMain * 0.45, mats.lightShellBody, lineMat);
+        addLightShellVolume(g, targetId, 10.80, 16.80, sz(9.90), sz(12.30), 0, hMain * 0.45, mats.lightShellBody, lineMat);
+      }
+
+      const band = new THREE.Mesh(new THREE.BoxGeometry(41.70, 0.14, 8.55), mats.champagneGold);
+      band.position.set(0, 3.12, sz(7.20));
+      band.castShadow = false;
+      g.add(band);
+
+      g.add(createSiteBadge(badgeTitle, '轻渲染概览 · 点击切换精看 →', targetId, 0, hMain + 1.45, 0));
+      return g;
+    }
+
+    function addSiteLightShells(mats, activeId) {
+      if (!STATE.showSiteBuildings) return;
+      if (activeId !== '143') {
+        lightSiteGroup.add(buildLightShell143(mats));
+      } else {
+        if (!STATE.showEast) lightSiteGroup.add(buildLightHalfUnit143(mats, 'east'));
+        if (!STATE.showWest) lightSiteGroup.add(buildLightHalfUnit143(mats, 'west'));
+      }
+      if (activeId !== '143' || !STATE.showNeighbors) lightSiteGroup.add(buildLightShellTilted(mats));
+      if (activeId !== '235') lightSiteGroup.add(buildLightShell235(mats));
+      if (activeId !== '3') lightSiteGroup.add(buildLightShell3(mats));
+      if (activeId !== '5') lightSiteGroup.add(buildLightShell180('5', SITE_5_OFFSET, '4/5# · 180㎡ 西南双拼', mats));
+      if (activeId !== '6') lightSiteGroup.add(buildLightShell180('6', SITE_6_OFFSET, '6# · 180㎡ 南中双拼', mats));
+      if (activeId !== '7') lightSiteGroup.add(buildLightShell7(mats));
+      if (activeId !== '8') lightSiteGroup.add(buildLightShell180('8', SITE_8_OFFSET, '8# · 180㎡ 东南双拼', mats));
+      rootGroup.add(lightSiteGroup);
+    }
+
+    function buildTwin2ForBuilding3(mats, ceilShadowOnly) {
+      const grp = new THREE.Group();
+      grp.position.set(29.40, 0, 0);
+      let eFurn = null, wFurn = null, eUpper = null, wUpper = null, eCeil = null, wCeil = null;
+      _suppressInteractive = true;
+      try {
+        if (STATE.showEast) {
+          const eStr = buildStructure(mats, 'east');
+          const eBal = buildBalcony(mats, 'east');
+          eFurn = buildFurniture(mats);
+          eUpper = buildUpperGhost(mats, 'east');
+          eCeil = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
+          grp.add(eStr, eBal, eFurn, eUpper, eCeil);
+        }
+        if (STATE.showWest) {
+          const wUnit = new THREE.Group();
+          const wStr = buildStructure(mats, 'west');
+          const wBal = buildBalcony(mats, 'west');
+          wFurn = buildFurniture(mats);
+          wUpper = buildUpperGhost(mats, 'west');
+          wCeil = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
+          wUnit.add(wStr, wBal, wFurn, wUpper, wCeil);
+          wUnit.scale.x = -1;
+          wUnit.position.x = 2 * px(0) - 0.002;
+          grp.add(wUnit);
+        }
+        if (isTwinMode() && (STATE.floorType === 'odd' || (STATE.showUpperGhost && STATE.upperMode === 'solid'))) {
+          const div = buildTerraceDivider(mats);
+          if (STATE.floorType === 'even') div.position.y = getTotalFloorH();
+          grp.add(div);
+        }
+      } finally {
+        _suppressInteractive = false;
+      }
+      return { grp, refs: { eFurn, wFurn, eUpper, wUpper, eCeil, wCeil } };
+    }
+
+    function addLightCurvedTerrace235(parent, x0, x1, tz0, tz1, yBase, mats, lineMat) {
+      const r = 1.15;
+      const tShape = new THREE.Shape();
+      tShape.moveTo(x0, -tz0);
+      tShape.lineTo(x1, -tz0);
+      tShape.lineTo(x1, -(tz1 - r));
+      tShape.quadraticCurveTo(x1, -tz1, x1 - r, -tz1);
+      tShape.lineTo(x0 + r, -tz1);
+      tShape.quadraticCurveTo(x0, -tz1, x0, -(tz1 - r));
+      tShape.closePath();
+
+      const tGeo = new THREE.ExtrudeGeometry(tShape, { depth: 0.18, bevelEnabled: false, curveSegments: 10 });
+      tGeo.rotateX(-Math.PI / 2);
+      const tMesh = new THREE.Mesh(tGeo, mats.lightShellDeck);
+      tMesh.position.y = yBase;
+      tMesh.castShadow = false;
+      tMesh.userData.switchBuilding = '235';
+      lightSwitchMeshes.push(tMesh);
+      parent.add(tMesh);
+
+      const tGlassGeo = new THREE.ExtrudeGeometry(tShape, { depth: 1.10, bevelEnabled: false, curveSegments: 10 });
+      tGlassGeo.rotateX(-Math.PI / 2);
+      const tGlass = new THREE.Mesh(tGlassGeo, mats.lightShellBody);
+      tGlass.position.y = yBase + 0.18;
+      tGlass.castShadow = false;
+      tGlass.userData.switchBuilding = '235';
+      lightSwitchMeshes.push(tGlass);
+      parent.add(tGlass);
+
+      const gEdges = new THREE.LineSegments(new THREE.EdgesGeometry(tGlassGeo), lineMat);
+      gEdges.position.copy(tGlass.position);
+      parent.add(gEdges);
+    }
+
+    function buildLightShell235(mats) {
+      const g = new THREE.Group();
+      g.position.set(SITE_235_OFFSET.x, 0, SITE_235_OFFSET.z);
+      const isBP = STATE.style === 'blueprint';
+      const lineMat = new THREE.LineBasicMaterial({ color: isBP ? 0x38bdf8 : 0x7dd3fc, transparent: true, opacity: 0.75 });
+      const lx = (x) => x - 11.45;
+      const lz = (z) => z - 7.325;
+
+      // 基地台基
+      addLightShellVolume(g, '235', lx(-0.15), lx(23.05), lz(-0.10), lz(14.75), -0.10, 0.0, mats.lightShellDeck, lineMat);
+      // 北侧中央两梯一户核心筒（贯通奇偶错层）
+      addLightShellVolume(g, '235', lx(10.55), lx(13.075), lz(0.0), lz(2.20), 0, 9.60, mats.lightShellBody, lineMat);
+      // 中部静区主脊（两层静区 0..6.40m）
+      addLightShellVolume(g, '235', lx(6.00), lx(16.90), lz(2.20), lz(11.65), 0, 6.40, mats.lightShellBody, lineMat);
+
+      // 西侧：奇数层 6.40m 挑高客厅 + 南向 18㎡ 弧形挑空露台
+      addLightShellVolume(g, '235', lx(0.00), lx(6.00), lz(2.20), lz(11.65), 0, 6.40, mats.lightShellBody, lineMat);
+      addLightCurvedTerrace235(g, lx(0.00), lx(6.00), lz(11.65), lz(14.65), 0.0, mats, lineMat);
+
+      // 东侧：底层主卧静区 (0..3.20m) + 偶数层错层 6.40m 挑高客厅 (3.20..9.60m) + 东侧 18㎡ 弧形挑空露台
+      addLightShellVolume(g, '235', lx(16.90), lx(22.90), lz(2.20), lz(11.65), 0, 3.20, mats.lightShellBody, lineMat);
+      addLightShellVolume(g, '235', lx(16.90), lx(22.90), lz(2.20), lz(11.65), 3.20, 9.60, mats.lightShellBody, lineMat);
+      addLightCurvedTerrace235(g, lx(16.90), lx(22.90), lz(11.65), lz(14.65), 3.20, mats, lineMat);
+
+      // 东侧偶数层露台下外框支撑柱 (还原工程首层平面东侧外柱)
+      [[17.08, 14.42], [22.72, 14.42]].forEach(([cx, cz]) => {
+        addLightShellVolume(g, '235', lx(cx - 0.16), lx(cx + 0.16), lz(cz - 0.16), lz(cz + 0.16), 0.0, 3.20, mats.lightShellDeck, lineMat);
+      });
+
+      // 西/东双侧香槟金错层眉线
+      const westCrown = new THREE.Mesh(new THREE.BoxGeometry(6.14, 0.14, 9.58), mats.champagneGold);
+      westCrown.position.set(lx(3.00), 6.38, lz(6.925));
+      westCrown.castShadow = false;
+      g.add(westCrown);
+
+      const eastCrown = new THREE.Mesh(new THREE.BoxGeometry(6.14, 0.14, 9.58), mats.champagneGold);
+      eastCrown.position.set(lx(19.90), 9.58, lz(6.925));
+      eastCrown.castShadow = false;
+      g.add(eastCrown);
+
+      const midBand = new THREE.Mesh(new THREE.BoxGeometry(10.96, 0.12, 9.54), mats.champagneSilver);
+      midBand.position.set(lx(11.45), 3.18, lz(6.925));
+      midBand.castShadow = false;
+      g.add(midBand);
+
+      g.add(createSiteBadge('2# · 235㎡ 两梯一户 (东西双6.4m挑高)', '轻渲染概览 · 点击切换精看 →', '235', 0, 10.75, 0));
+      return g;
+    }
+
     // =========================================================================
     // 11. 场景重建与日光计算
     // =========================================================================
-    function rebuildScene() {
+    async function rebuildScene() {
+      const myToken = ++_rebuildToken;
+      syncBuildingDimensions();
+      if (STATE.building === '235' && !unit235Module) {
+        const mod = await import('./units/unit235.js');
+        if (myToken !== _rebuildToken) return;
+        unit235Module = mod.createBuilding235({
+          THREE, CSS2DObject, STATE, SITE_235_OFFSET,
+          px, pz, addBox, makeBevelBox, addWallX, addWallZ,
+          addEnclosedFacadeX, placeRealFurniture, registerDoor,
+          swayingItems, interactiveFloors, requestRender,
+          SOFA_CREAM_OVERRIDES, CHAIR_OATMEAL_OVERRIDES
+        });
+      }
+      if (is180Building(STATE.building) && !unit180Module) {
+        const mod180 = await import('./units/unit180.js');
+        if (myToken !== _rebuildToken) return;
+        unit180Module = mod180.createBuilding180({
+          THREE, CSS2DObject, STATE,
+          px, pz, addBox, makeBevelBox, addWallX, addWallZ,
+          addBayWindowNorth, addEnclosedFacadeX, addSheerCurtain,
+          addFullGlassPocketSliders, placeRealFurniture, registerDoor,
+          addModernDiningSet, addModernBed, addBedsideLamp, addModernVanity,
+          addGlassWardrobe, addModernDesk, addHermanMillerAeron,
+          addModernPlanterBox, addFramedArt,
+          interactiveFloors, requestRender,
+          SOFA_CREAM_OVERRIDES, CHAIR_OATMEAL_OVERRIDES
+        });
+      }
+
       rootGroup.clear();
       // 清除旧 CSS2D DOM 节点
-      document.querySelectorAll('.room-label, .dim-label').forEach(el => {
+      document.querySelectorAll('.room-label, .dim-label, .site-badge').forEach(el => {
         if (!el.classList.contains('measure-label')) el.remove();
       });
 
@@ -7183,6 +7740,7 @@
 
       interactiveFloors = [];
       interactiveDoors = [];
+      lightSwitchMeshes = [];
       animatedDoors = [];
       swayingItems = [];
       walkColliders = [];
@@ -7192,17 +7750,6 @@
       furnitureGroup = new THREE.Group();
       upperGhostGroup = new THREE.Group();
       ceilingGroup = new THREE.Group();
-
-      const ceilShadowOnly = !STATE.showCeiling && STATE.realSunRoof;
-      if (STATE.showEast) {
-        structureGroup = buildStructure(mats, 'east');
-        balconyGroup = buildBalcony(mats, 'east');
-        furnitureGroup = buildFurniture(mats);
-        upperGhostGroup = buildUpperGhost(mats, 'east');
-        ceilingGroup = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
-        rootGroup.add(structureGroup, balconyGroup, furnitureGroup, upperGhostGroup, ceilingGroup);
-      }
-
       westUnitGroup = new THREE.Group();
       westStructureGroup = new THREE.Group();
       westBalconyGroup = new THREE.Group();
@@ -7210,60 +7757,165 @@
       westUpperGhostGroup = new THREE.Group();
       westCeilingGroup = new THREE.Group();
       dividerGroup = new THREE.Group();
+      neighborGroup = new THREE.Group();
+      lightSiteGroup = new THREE.Group();
+      building3Twin2Group = null;
+      building3Twin2Refs = null;
+      unit235Groups = null;
+      unit180Groups = null;
 
-      if (STATE.showWest) {
-        westStructureGroup = buildStructure(mats, 'west');
-        westBalconyGroup = buildBalcony(mats, 'west');
-        westFurnitureGroup = buildFurniture(mats);
-        westUpperGhostGroup = buildUpperGhost(mats, 'west');
-        westCeilingGroup = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
-        westUnitGroup.add(westStructureGroup, westBalconyGroup, westFurnitureGroup, westUpperGhostGroup, westCeilingGroup);
-        westUnitGroup.scale.x = -1;
-        westUnitGroup.position.x = 2 * px(0) - 0.002;
-        rootGroup.add(westUnitGroup);
-      }
+      if (STATE.building === '235' && unit235Module) {
+        unit235Groups = unit235Module.buildScene(mats, rootGroup, (r) => {
+          showInspector(r, '235');
+          focusRoom(r, '235');
+        });
+        structureGroup = unit235Groups.structureGroup;
+        furnitureGroup = unit235Groups.furnitureGroup;
+        ceilingGroup = unit235Groups.ceilingGroup;
+        upperGhostGroup = unit235Groups.upperStackGroup;
+        labelGroup = unit235Groups.labelGroup;
+        dimGroup = unit235Groups.dimGroup;
+        heightBarGroup = unit235Groups.heightBarGroup;
 
-      if (isTwinMode() && (STATE.floorType === 'odd' || (STATE.showUpperGhost && STATE.upperMode === 'solid'))) {
-        dividerGroup = buildTerraceDivider(mats);
-        if (STATE.floorType === 'even') dividerGroup.position.y = getTotalFloorH();
-        rootGroup.add(dividerGroup);
-      }
+        addSiteLightShells(mats, '235');
 
-      neighborGroup = buildNeighborBuildings(mats);
-      labelGroup = buildLabels();
-      dimGroup = buildDims();
-      heightBarGroup = buildHeightBar();
-      rootGroup.add(neighborGroup, labelGroup, dimGroup, heightBarGroup);
-
-      if (STATE.showNeighbors) {
-        sunLight.target.position.set(px(-16), 0, pz(8));
-        sunLight.shadow.camera.left = -36;
-        sunLight.shadow.camera.right = 34;
+        sunLight.target.position.set(SITE_235_OFFSET.x, 0, SITE_235_OFFSET.z);
+        sunLight.shadow.camera.left = -22;
+        sunLight.shadow.camera.right = 22;
         sunLight.shadow.camera.top = 24;
-        sunLight.shadow.camera.bottom = -26;
-        sunLight.shadow.camera.near = 22;
-        sunLight.shadow.camera.far = 115;
-      } else if (isTwinMode()) {
-        sunLight.target.position.set(px(0), 0, 0);
-        sunLight.shadow.camera.left = -20;
-        sunLight.shadow.camera.right = 20;
-        sunLight.shadow.camera.top = 16;
-        sunLight.shadow.camera.bottom = -16;
-        sunLight.shadow.camera.near = 25;
-        sunLight.shadow.camera.far = 110;
+        sunLight.shadow.camera.bottom = -20;
+        sunLight.shadow.camera.near = 20;
+        sunLight.shadow.camera.far = 130;
+      } else if (is180Building(STATE.building) && unit180Module) {
+        const off180 = getOffset180(STATE.building);
+        unit180Groups = unit180Module.buildScene(mats, rootGroup, off180, (r, u) => {
+          showInspector(r, u || STATE.activeUnit);
+          focusRoom(r, u || STATE.activeUnit);
+        });
+        structureGroup = unit180Groups.structureGroup;
+        balconyGroup = unit180Groups.balconyGroup;
+        furnitureGroup = unit180Groups.furnitureGroup;
+        upperGhostGroup = unit180Groups.upperGhostGroup;
+        ceilingGroup = unit180Groups.ceilingGroup;
+        westUnitGroup = unit180Groups.westUnitGroup;
+        westStructureGroup = unit180Groups.westStructureGroup;
+        westBalconyGroup = unit180Groups.westBalconyGroup;
+        westFurnitureGroup = unit180Groups.westFurnitureGroup;
+        westUpperGhostGroup = unit180Groups.westUpperGhostGroup;
+        westCeilingGroup = unit180Groups.westCeilingGroup;
+        dividerGroup = unit180Groups.dividerGroup;
+        labelGroup = unit180Groups.labelGroup;
+        dimGroup = unit180Groups.dimGroup;
+        heightBarGroup = new THREE.Group();
+
+        addSiteLightShells(mats, STATE.building);
+
+        sunLight.target.position.set(off180.x, 0, off180.z);
+        sunLight.shadow.camera.left = -28;
+        sunLight.shadow.camera.right = 28;
+        sunLight.shadow.camera.top = 20;
+        sunLight.shadow.camera.bottom = -20;
+        sunLight.shadow.camera.near = 20;
+        sunLight.shadow.camera.far = 120;
       } else {
-        sunLight.target.position.set(STATE.showWest ? mirrorWorldX(0) : 0, 0, 0);
-        sunLight.shadow.camera.left = -13;
-        sunLight.shadow.camera.right = 13;
-        sunLight.shadow.camera.top = 13;
-        sunLight.shadow.camera.bottom = -13;
-        sunLight.shadow.camera.near = 25;
-        sunLight.shadow.camera.far = 110;
+        const ceilShadowOnly = !STATE.showCeiling && STATE.realSunRoof;
+        const shift0 = getSiteShift143(STATE.building, 0);
+        const buildingWrap = new THREE.Group();
+        buildingWrap.position.set(shift0.dx, 0, shift0.dz);
+
+        if (STATE.showEast) {
+          structureGroup = buildStructure(mats, 'east');
+          balconyGroup = buildBalcony(mats, 'east');
+          furnitureGroup = buildFurniture(mats);
+          upperGhostGroup = buildUpperGhost(mats, 'east');
+          ceilingGroup = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
+          buildingWrap.add(structureGroup, balconyGroup, furnitureGroup, upperGhostGroup, ceilingGroup);
+        }
+
+        if (STATE.showWest) {
+          westStructureGroup = buildStructure(mats, 'west');
+          westBalconyGroup = buildBalcony(mats, 'west');
+          westFurnitureGroup = buildFurniture(mats);
+          westUpperGhostGroup = buildUpperGhost(mats, 'west');
+          westCeilingGroup = buildCeiling(mats, STATE.floorType, ceilShadowOnly);
+          westUnitGroup.add(westStructureGroup, westBalconyGroup, westFurnitureGroup, westUpperGhostGroup, westCeilingGroup);
+          westUnitGroup.scale.x = -1;
+          westUnitGroup.position.x = 2 * px(0) - 0.002;
+          buildingWrap.add(westUnitGroup);
+        }
+
+        if (isTwinMode() && (STATE.floorType === 'odd' || (STATE.showUpperGhost && STATE.upperMode === 'solid'))) {
+          dividerGroup = buildTerraceDivider(mats);
+          if (STATE.floorType === 'even') dividerGroup.position.y = getTotalFloorH();
+          buildingWrap.add(dividerGroup);
+        }
+
+        if (STATE.building === '3') {
+          const t2 = buildTwin2ForBuilding3(mats, ceilShadowOnly);
+          building3Twin2Group = t2.grp;
+          building3Twin2Refs = t2.refs;
+          buildingWrap.add(building3Twin2Group);
+        }
+
+        if (STATE.building === '143') {
+          neighborGroup = buildNeighborBuildings(mats);
+          rootGroup.add(neighborGroup);
+        }
+
+        labelGroup = buildLabels();
+        dimGroup = buildDims();
+        heightBarGroup = buildHeightBar();
+        buildingWrap.add(labelGroup, dimGroup, heightBarGroup);
+        rootGroup.add(buildingWrap);
+        addSiteLightShells(mats, STATE.building);
+
+        if (STATE.building === '3') {
+          sunLight.target.position.set(SITE_3_OFFSET.x, 0, SITE_3_OFFSET.z);
+          sunLight.shadow.camera.left = -36;
+          sunLight.shadow.camera.right = 36;
+          sunLight.shadow.camera.top = 22;
+          sunLight.shadow.camera.bottom = -22;
+          sunLight.shadow.camera.near = 20;
+          sunLight.shadow.camera.far = 130;
+        } else if (STATE.building === '7') {
+          sunLight.target.position.set(SITE_7_OFFSET.x, 0, SITE_7_OFFSET.z);
+          sunLight.shadow.camera.left = -20;
+          sunLight.shadow.camera.right = 20;
+          sunLight.shadow.camera.top = 16;
+          sunLight.shadow.camera.bottom = -16;
+          sunLight.shadow.camera.near = 25;
+          sunLight.shadow.camera.far = 110;
+        } else if (STATE.showNeighbors) {
+          sunLight.target.position.set(px(-16), 0, pz(8));
+          sunLight.shadow.camera.left = -36;
+          sunLight.shadow.camera.right = 34;
+          sunLight.shadow.camera.top = 24;
+          sunLight.shadow.camera.bottom = -26;
+          sunLight.shadow.camera.near = 22;
+          sunLight.shadow.camera.far = 115;
+        } else if (isTwinMode()) {
+          sunLight.target.position.set(px(0), 0, 0);
+          sunLight.shadow.camera.left = -20;
+          sunLight.shadow.camera.right = 20;
+          sunLight.shadow.camera.top = 16;
+          sunLight.shadow.camera.bottom = -16;
+          sunLight.shadow.camera.near = 25;
+          sunLight.shadow.camera.far = 110;
+        } else {
+          sunLight.target.position.set(STATE.showWest ? mirrorWorldX(0) : 0, 0, 0);
+          sunLight.shadow.camera.left = -13;
+          sunLight.shadow.camera.right = 13;
+          sunLight.shadow.camera.top = 13;
+          sunLight.shadow.camera.bottom = -13;
+          sunLight.shadow.camera.near = 25;
+          sunLight.shadow.camera.far = 110;
+        }
       }
       sunLight.shadow.camera.updateProjectionMatrix();
       updateSunlight();
       applyVisibility();
       rebuildWalkColliders();
+      requestRender();
     }
 
     function rebuildWalkColliders() {
@@ -7272,7 +7924,8 @@
       const box = new THREE.Box3();
       const sources = [
         structureGroup, balconyGroup, dividerGroup, furnitureGroup,
-        westStructureGroup, westBalconyGroup, westFurnitureGroup
+        westStructureGroup, westBalconyGroup, westFurnitureGroup,
+        building3Twin2Group
       ];
       for (const grp of sources) {
         if (!grp) continue;
@@ -7292,29 +7945,52 @@
     }
 
     function applyVisibility() {
-      furnitureGroup.visible = STATE.showEastFurniture;
-      westFurnitureGroup.visible = STATE.showWestFurniture;
-      upperGhostGroup.visible = STATE.showUpperGhost;
-      westUpperGhostGroup.visible = STATE.showUpperGhost;
-      ceilingGroup.visible = STATE.showCeiling || STATE.realSunRoof;
-      westCeilingGroup.visible = STATE.showCeiling || STATE.realSunRoof;
-      neighborGroup.visible = STATE.showNeighbors;
-      // 漫游模式下自动隐藏会穿墙透视的悬浮文字标签与标尺，避免干扰室内空间感
-      labelGroup.visible = STATE.showLabels && !STATE.walkMode;
-      dimGroup.visible = STATE.showDims && !STATE.walkMode;
-      heightBarGroup.visible = STATE.showHeightBar && !STATE.walkMode;
+      if (STATE.building === '235') {
+        furnitureGroup.visible = STATE.showFurniture235;
+        ceilingGroup.visible = STATE.showCeiling || STATE.realSunRoof;
+        labelGroup.visible = STATE.showLabels && !STATE.walkMode && !STATE.showTowerFacade235;
+        dimGroup.visible = STATE.showDims && !STATE.walkMode;
+        heightBarGroup.visible = STATE.showHeightBar && !STATE.walkMode;
+        document.getElementById('heightBadge').textContent =
+          STATE.heightMode === 'structural' ? '客厅 6.40m 挑高 · 静区 3.20m (净 3.05m)' : '客厅 6.40m · 静区 3.20m 全高';
+      } else {
+        furnitureGroup.visible = STATE.showEastFurniture;
+        westFurnitureGroup.visible = STATE.showWestFurniture;
+        upperGhostGroup.visible = STATE.showUpperGhost;
+        westUpperGhostGroup.visible = STATE.showUpperGhost;
+        ceilingGroup.visible = STATE.showCeiling || STATE.realSunRoof;
+        westCeilingGroup.visible = STATE.showCeiling || STATE.realSunRoof;
+        neighborGroup.visible = STATE.showNeighbors;
+        if (building3Twin2Refs) {
+          const r2 = building3Twin2Refs;
+          if (r2.eFurn) r2.eFurn.visible = STATE.showEastFurniture;
+          if (r2.wFurn) r2.wFurn.visible = STATE.showWestFurniture;
+          if (r2.eUpper) r2.eUpper.visible = STATE.showUpperGhost;
+          if (r2.wUpper) r2.wUpper.visible = STATE.showUpperGhost;
+          if (r2.eCeil) r2.eCeil.visible = STATE.showCeiling || STATE.realSunRoof;
+          if (r2.wCeil) r2.wCeil.visible = STATE.showCeiling || STATE.realSunRoof;
+        }
+        // 漫游模式下自动隐藏会穿墙透视的悬浮文字标签与标尺，避免干扰室内空间感
+        labelGroup.visible = STATE.showLabels && !STATE.walkMode;
+        dimGroup.visible = STATE.showDims && !STATE.walkMode;
+        heightBarGroup.visible = STATE.showHeightBar && !STATE.walkMode;
 
-      const badgeEl = document.getElementById('inactiveUnitBadgeTitle');
-      if (badgeEl) {
-        badgeEl.textContent = STATE.activeUnit === 'west'
-          ? (STATE.showEastFurniture ? '东户 · 原户型' : '东户 · 清水间')
-          : (STATE.showWestFurniture ? '西户 · 镜像户型' : '西户 · 镜像清水');
+        const badgeEl = document.getElementById('inactiveUnitBadgeTitle');
+        if (badgeEl) {
+          badgeEl.textContent = STATE.activeUnit === 'west'
+            ? (STATE.showEastFurniture ? '东户 · 原户型' : '东户 · 清水间')
+            : (STATE.showWestFurniture ? '西户 · 镜像户型' : '西户 · 镜像清水');
+        }
+        document.getElementById('heightBadge').textContent =
+          STATE.heightMode === 'structural' ? '层高 3.15m · 净高 3.00m' : '层高 3.15m · 全高建模';
       }
-      document.getElementById('heightBadge').textContent =
-        STATE.heightMode === 'structural' ? '层高 3.15m · 净高 3.00m' : '层高 3.15m · 全高建模';
       if (STATE.walkMode && typeof updateWalkTelemetry === 'function') {
         updateWalkTelemetry();
       }
+      if (lightSiteGroup) {
+        lightSiteGroup.visible = STATE.showSiteBuildings && !STATE.walkMode;
+      }
+      requestRender();
     }
 
     function updateSunlight() {
@@ -7348,6 +8024,7 @@
       const azDeg = Math.round(((az * 180 / Math.PI) % 360 + 360) % 360);
       const dirLabel = azDeg < 67.5 ? '东北' : azDeg < 112.5 ? '正东' : azDeg < 157.5 ? '东南' : azDeg < 202.5 ? '正南' : azDeg < 247.5 ? '西南' : azDeg < 292.5 ? '正西' : '西北';
       document.getElementById('sunTimeText').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · 仰角${altDeg}° ${dirLabel}`;
+      requestRender();
     }
 
     // =========================================================================
@@ -7364,7 +8041,9 @@
       pointer.x = (clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const targets = [structureGroup, balconyGroup, furnitureGroup, westUnitGroup, dividerGroup];
+      const targets = STATE.building === '235' && unit235Groups
+        ? [structureGroup, furnitureGroup, unit235Groups.upperStackGroup, unit235Groups.towerGroup]
+        : [structureGroup, balconyGroup, furnitureGroup, westUnitGroup, dividerGroup, building3Twin2Group].filter(Boolean);
       const hits = raycaster.intersectObjects(targets, true).filter(h => isObjVisible(h.object));
       return hits.length > 0 ? hits[0].point.clone() : null;
     }
@@ -7388,7 +8067,7 @@
         pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
-        const hoverHits = raycaster.intersectObjects(interactiveDoors, false).filter(h => isObjVisible(h.object));
+        const hoverHits = raycaster.intersectObjects([...interactiveDoors, ...lightSwitchMeshes], false).filter(h => isObjVisible(h.object));
         if (hoverHits.length > 0) {
           renderer.domElement.style.cursor = 'pointer';
         } else {
@@ -7434,6 +8113,7 @@
           measureStart = null;
           measurePreviewDot = null;
         }
+        requestRender();
         return;
       }
 
@@ -7447,12 +8127,17 @@
         return;
       }
       if (!STATE.walkMode) {
+        const switchHits = raycaster.intersectObjects(lightSwitchMeshes, false).filter(h => isObjVisible(h.object));
+        if (switchHits.length > 0 && switchHits[0].object.userData.switchBuilding) {
+          activateSiteTarget(switchHits[0].object.userData.switchBuilding);
+          return;
+        }
         const hits = raycaster.intersectObjects(interactiveFloors, false);
         if (hits.length > 0 && hits[0].object.userData.roomId) {
           const { roomId, unit } = hits[0].object.userData;
           const targetUnit = unit || STATE.activeUnit;
           const r = getRooms().find(item => item.id === roomId);
-          selectUnit(targetUnit, true);
+          if (STATE.building === '143' || is180Building()) selectUnit(targetUnit, true);
           if (r) showInspector(r, targetUnit);
         }
       }
@@ -7464,13 +8149,46 @@
     let cameraFocusAnim = null;
     const TARGET_BOUNDS = { minX: -24.5, maxX: 10.5, minY: 0.0, maxY: 3.2, minZ: -11.0, maxZ: 10.5 };
     function getTargetMinX() {
-      return STATE.showNeighbors ? -54.0 : TARGET_BOUNDS.minX;
+      if (STATE.showSiteBuildings && !STATE.walkMode) {
+        return SITE_5_OFFSET.x - 24.0;
+      }
+      if (is180Building()) return getOffset180().x - 23.0;
+      if (STATE.building === '235') return SITE_235_OFFSET.x - 14.5;
+      if (STATE.building === '3') return SITE_3_OFFSET.x - 32.0;
+      if (STATE.building === '7') return SITE_7_OFFSET.x - 17.0;
+      return STATE.showNeighbors ? -56.0 : TARGET_BOUNDS.minX;
+    }
+    function getTargetMaxX() {
+      if (STATE.building === '3' || (STATE.showSiteBuildings && !STATE.walkMode)) {
+        return SITE_3_OFFSET.x + 34.0;
+      }
+      if (is180Building()) return getOffset180().x + 23.0;
+      if (STATE.building === '7') return SITE_7_OFFSET.x + 17.0;
+      if (STATE.building === '235') return SITE_235_OFFSET.x + 14.5;
+      return TARGET_BOUNDS.maxX;
+    }
+    function getTargetMinZ() {
+      if (STATE.showSiteBuildings && !STATE.walkMode) return -22.0;
+      if (is180Building()) return getOffset180().z - 11.0;
+      if (STATE.building === '3') return SITE_3_OFFSET.z - 12.0;
+      if (STATE.building === '7') return SITE_7_OFFSET.z - 12.0;
+      return TARGET_BOUNDS.minZ;
+    }
+    function getTargetMaxZ() {
+      if (STATE.showSiteBuildings && !STATE.walkMode) return SITE_5_OFFSET.z + 15.0;
+      if (is180Building()) return getOffset180().z + 11.0;
+      if (STATE.building === '7') return SITE_7_OFFSET.z + 12.0;
+      if (STATE.building === '3') return SITE_3_OFFSET.z + 12.0;
+      return TARGET_BOUNDS.maxZ;
+    }
+    function getTargetMaxY() {
+      return STATE.building === '235' ? (STATE.showTowerFacade235 ? 24.0 : 9.6) : TARGET_BOUNDS.maxY;
     }
 
     function clampTargetVec(v) {
-      v.x = THREE.MathUtils.clamp(v.x, getTargetMinX(), TARGET_BOUNDS.maxX);
-      v.y = THREE.MathUtils.clamp(v.y, TARGET_BOUNDS.minY, TARGET_BOUNDS.maxY);
-      v.z = THREE.MathUtils.clamp(v.z, TARGET_BOUNDS.minZ, TARGET_BOUNDS.maxZ);
+      v.x = THREE.MathUtils.clamp(v.x, getTargetMinX(), getTargetMaxX());
+      v.y = THREE.MathUtils.clamp(v.y, TARGET_BOUNDS.minY, getTargetMaxY());
+      v.z = THREE.MathUtils.clamp(v.z, getTargetMinZ(), getTargetMaxZ());
       return v;
     }
 
@@ -7484,6 +8202,7 @@
       } else {
         cameraFocusAnim = { pos: posVec.clone(), target: clampedTarget };
       }
+      requestRender();
     }
 
     // 只要用户手动拖拽或滚轮操作，立刻交还控制权，绝不跟手抢视角
@@ -7522,9 +8241,23 @@
     function focusRoom(r, unit = STATE.activeUnit) {
       if (!r) return;
       if (STATE.walkMode) exitWalkMode(false);
-      const isCompact = ['storage', 'bath_guest', 'bath_master', 'utility', 'kitchen'].includes(r.id);
-      const worldX = px(unit === 'west' ? -r.cx : r.cx);
-      const worldZ = pz(r.cz);
+      if (STATE.building === '235') {
+        const tgt = new THREE.Vector3(px(r.cx) + SITE_235_OFFSET.x, r.id === 'living' ? 2.2 : 1.0, pz(r.cz) + SITE_235_OFFSET.z);
+        const dist = r.id === 'living' ? 8.5 : 5.2;
+        startCameraFocus(new THREE.Vector3(tgt.x - 2.5, tgt.y + dist * 0.55, tgt.z + dist * 0.78), tgt);
+        return;
+      }
+      const isCompact = ['storage', 'bath_guest', 'bath_guest1', 'bath_guest2', 'bath_master', 'utility', 'kitchen'].includes(r.id);
+      let worldX, worldZ;
+      if (is180Building()) {
+        const off180 = getOffset180();
+        worldX = off180.x + (unit === 'west' ? -r.cx : r.cx);
+        worldZ = pz(r.cz) + off180.z;
+      } else {
+        const shift = getSiteShift143(STATE.building, 0);
+        worldX = px(unit === 'west' ? -r.cx : r.cx) + shift.dx;
+        worldZ = pz(r.cz) + shift.dz;
+      }
       focusPoint(
         new THREE.Vector3(worldX, isCompact ? 1.05 : 0.95, worldZ),
         isCompact ? 3.2 : 4.5,
@@ -7539,7 +8272,36 @@
     });
 
     function getCamPreset(presetKey) {
+      if (presetKey === 'site') {
+        const aspectComp = camera.aspect < 1.25 ? (1.25 / Math.max(0.55, camera.aspect)) : 1.0;
+        if (STATE.showSiteBuildings) {
+          return { pos: [25.0, 145.0 * aspectComp, 225.0 * aspectComp], target: [25.0, 2.0, 32.0] };
+        }
+        if (STATE.building === '143' && STATE.showNeighbors) {
+          return { pos: [-22.0, 40.0 * aspectComp, 62.0 * aspectComp], target: [-22.0, 1.5, 1.0] };
+        }
+        return getCamPreset('overview');
+      }
+      if (STATE.building === '235' && unit235Module) {
+        return unit235Module.getCamPreset(presetKey);
+      }
+      if (is180Building(STATE.building) && unit180Module) {
+        return unit180Module.getCamPreset(presetKey, getOffset180(STATE.building));
+      }
       const isEven = STATE.floorType === 'even';
+      const shift = getSiteShift143(STATE.building, 0);
+      const shiftPreset = (camObj) => ({
+        pos: [camObj.pos[0] + shift.dx, camObj.pos[1], camObj.pos[2] + shift.dz],
+        target: [camObj.target[0] + shift.dx, camObj.target[1], camObj.target[2] + shift.dz]
+      });
+      if (STATE.building === '3') {
+        if (presetKey === 'overview') {
+          return { pos: [SITE_3_OFFSET.x + 8.0, 34.0, SITE_3_OFFSET.z + 46.0], target: [SITE_3_OFFSET.x, 1.0, SITE_3_OFFSET.z] };
+        }
+        if (presetKey === 'top') {
+          return { pos: [SITE_3_OFFSET.x, 54.0, SITE_3_OFFSET.z + 0.01], target: [SITE_3_OFFSET.x, 0, SITE_3_OFFSET.z] };
+        }
+      }
       const singlePresets = {
         overview: { pos: [13.8, 17.5, 19.2], target: [0.3, 1.0, 0.2] },
         top: { pos: [0.0, 22.5, 0.01], target: [0, 0, 0] },
@@ -7550,7 +8312,7 @@
         master: { pos: [7.8, 4.2, 5.2], target: [5.4, 1.1, 1.8] },
         entry: { pos: [-1.5, 5.2, -7.8], target: [-3.5, 1.1, -5.0] }
       };
-      if (STATE.showNeighbors && (presetKey === 'overview' || presetKey === 'top')) {
+      if (STATE.building === '143' && STATE.showNeighbors && (presetKey === 'overview' || presetKey === 'top')) {
         if (isTwinMode()) {
           return presetKey === 'overview'
             ? { pos: [px(-11), 26.0, 34.0], target: [px(-11), 0.8, 1.0] }
@@ -7561,12 +8323,12 @@
           : { pos: [px(-18), 36.0, 0.01], target: [px(-18), 0, 1.5] };
       }
       if (isTwinMode()) {
-        if (presetKey === 'overview') return { pos: [3.5, 22.5, 28.0], target: [px(0) + 1.0, 0.8, 0.5] };
-        if (presetKey === 'top') return { pos: [px(0), 34.0, 0.01], target: [px(0), 0, 0] };
+        if (presetKey === 'overview') return shiftPreset({ pos: [3.5, 22.5, 28.0], target: [px(0) + 1.0, 0.8, 0.5] });
+        if (presetKey === 'top') return shiftPreset({ pos: [px(0), 34.0, 0.01], target: [px(0), 0, 0] });
         if (presetKey === 'terrace') {
-          return isEven
+          return shiftPreset(isEven
             ? { pos: [px(0), 10.5, pz(22.5)], target: [px(0), 1.1, pz(12.75)] }
-            : { pos: [px(0) - 3.8, 5.0, pz(19.5)], target: [px(0), 1.3, pz(12.7)] };
+            : { pos: [px(0) - 3.8, 5.0, pz(19.5)], target: [px(0), 1.3, pz(12.7)] });
         }
       }
       const p = singlePresets[presetKey] || singlePresets.overview;
@@ -7574,12 +8336,12 @@
         ? (!STATE.showEast && STATE.showWest)
         : (STATE.activeUnit === 'west');
       if (useWest) {
-        return {
+        return shiftPreset({
           pos: [mirrorWorldX(p.pos[0]), p.pos[1], p.pos[2]],
           target: [mirrorWorldX(p.target[0]), p.target[1], p.target[2]]
-        };
+        });
       }
-      return p;
+      return shiftPreset(p);
     }
 
     function flyTo(presetKey, immediate = false) {
@@ -7642,14 +8404,28 @@
     }
 
     function getWalkLocation(wx, wz) {
-      const ux = wx + OX;
-      const uz = wz + OZ;
-      const inWest = STATE.showWest && (!STATE.showEast || ux < 0);
+      const is235 = STATE.building === '235';
+      const is180 = is180Building(STATE.building);
+      let ux, uz;
+      if (is235) {
+        ux = (wx - SITE_235_OFFSET.x) + OX;
+        uz = (wz - SITE_235_OFFSET.z) + OZ;
+      } else if (is180) {
+        const off180 = getOffset180(STATE.building);
+        ux = wx - off180.x;
+        uz = (wz - off180.z) + OZ;
+      } else {
+        const twinIdx = (STATE.building === '3' && wx > SITE_3_OFFSET.x) ? 1 : 0;
+        const shift = getSiteShift143(STATE.building, twinIdx);
+        ux = (wx - shift.dx) + OX;
+        uz = (wz - shift.dz) + OZ;
+      }
+      const inWest = !is235 && STATE.showWest && (!STATE.showEast || ux < 0);
       const lx = inWest ? -ux : ux;
       const lz = uz;
-      const unitLabel = isTwinMode()
+      const unitLabel = is235 ? '2# 235㎡' : (isTwinMode()
         ? (inWest ? '西户(镜像)' : '东户')
-        : (inWest ? '西户' : '东户');
+        : (inWest ? '西户' : '东户'));
 
       const rooms = getRooms();
       const zones = getRoomZones();
@@ -7677,10 +8453,10 @@
 
       const roomMeta = matched ? rooms.find(r => r.id === matched.id) : null;
       return {
-        unit: inWest ? 'west' : 'east',
+        unit: is235 ? '235' : (inWest ? 'west' : 'east'),
         unitLabel,
         roomId: matched ? matched.id : null,
-        roomName: roomMeta ? roomMeta.name : '入户/过道区',
+        roomName: roomMeta ? roomMeta.name : (is235 ? '6.4m 挑高公区' : '入户/过道区'),
         ux,
         uz
       };
@@ -7691,9 +8467,11 @@
       const canvas = document.getElementById('walkMiniMap');
       if (!canvas) return;
       const info = loc || getWalkLocation(camera.position.x, camera.position.z);
-      const twin = isTwinMode();
-      const cssW = twin ? 276 : 194;
-      const cssH = twin ? 148 : 192;
+      const is235 = STATE.building === '235';
+      const is180 = is180Building(STATE.building);
+      const twin = !is235 && isTwinMode();
+      const cssW = is235 ? 264 : (twin ? 276 : 194);
+      const cssH = is235 ? 172 : (twin ? 148 : 192);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
         canvas.width = Math.round(cssW * dpr);
@@ -7706,10 +8484,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const minUx = STATE.showWest ? -14.70 : 0.0;
-      const maxUx = STATE.showEast ? 14.70 : 0.0;
-      const minUz = -0.45;
-      const maxUz = 14.15;
+      const unitW = is180 ? 20.80 : 14.70;
+      const minUx = is235 ? 0.0 : (STATE.showWest ? -unitW : 0.0);
+      const maxUx = is235 ? 22.90 : (STATE.showEast ? unitW : 0.0);
+      const minUz = is235 ? -0.20 : -0.45;
+      const maxUz = is235 ? 14.85 : (is180 ? 13.00 : 14.15);
       const spanX = maxUx - minUx;
       const spanZ = maxUz - minUz;
       const pad = 10;
@@ -7760,8 +8539,12 @@
         }
       };
 
-      if (STATE.showEast) drawUnitRooms(false);
-      if (STATE.showWest) drawUnitRooms(true);
+      if (STATE.building === '235') {
+        drawUnitRooms(false);
+      } else {
+        if (STATE.showEast) drawUnitRooms(false);
+        if (STATE.showWest) drawUnitRooms(true);
+      }
 
       // 双拼分户线高亮
       if (twin) {
@@ -7937,8 +8720,23 @@
           }
         }
 
-        camera.position.x = THREE.MathUtils.clamp(nextX, -25.0, 11.0);
-        camera.position.z = THREE.MathUtils.clamp(nextZ, -11.5, 11.0);
+        if (STATE.building === '235') {
+          camera.position.x = THREE.MathUtils.clamp(nextX, SITE_235_OFFSET.x - 12.5, SITE_235_OFFSET.x + 12.5);
+          camera.position.z = THREE.MathUtils.clamp(nextZ, SITE_235_OFFSET.z - 8.5, SITE_235_OFFSET.z + 8.5);
+        } else if (is180Building()) {
+          const off180 = getOffset180();
+          camera.position.x = THREE.MathUtils.clamp(nextX, off180.x - 21.5, off180.x + 21.5);
+          camera.position.z = THREE.MathUtils.clamp(nextZ, off180.z - 8.0, off180.z + 8.0);
+        } else if (STATE.building === '3') {
+          camera.position.x = THREE.MathUtils.clamp(nextX, SITE_3_OFFSET.x - 30.5, SITE_3_OFFSET.x + 30.5);
+          camera.position.z = THREE.MathUtils.clamp(nextZ, SITE_3_OFFSET.z - 9.0, SITE_3_OFFSET.z + 9.0);
+        } else if (STATE.building === '7') {
+          camera.position.x = THREE.MathUtils.clamp(nextX, SITE_7_OFFSET.x - 16.5, SITE_7_OFFSET.x + 16.5);
+          camera.position.z = THREE.MathUtils.clamp(nextZ, SITE_7_OFFSET.z - 9.0, SITE_7_OFFSET.z + 9.0);
+        } else {
+          camera.position.x = THREE.MathUtils.clamp(nextX, -25.0, 11.0);
+          camera.position.z = THREE.MathUtils.clamp(nextZ, -11.5, 11.0);
+        }
       }
     }
 
@@ -7956,17 +8754,30 @@
       fwd.y = 0;
       const curYaw = fwd.lengthSq() > 1e-4 ? Math.atan2(-fwd.x, -fwd.z) : 0;
 
+      const shift = getSiteShift143(STATE.building, 0);
       if (room && typeof room.cx === 'number') {
-        const roomRx = room.id === 'elevator' ? 2.95 : (room.id === 'storage' ? 3.85 : room.cx);
-        const roomRz = room.id === 'elevator' ? 1.40 : room.cz;
-        spawnX = px(unit === 'west' ? -roomRx : roomRx);
-        spawnZ = pz(roomRz);
-        desiredYaw = room.id === 'storage' ? (unit === 'west' ? -Math.PI / 2 : Math.PI / 2) : curYaw;
+        if (STATE.building === '235') {
+          spawnX = px(room.cx) + SITE_235_OFFSET.x;
+          spawnZ = pz(room.cz) + SITE_235_OFFSET.z;
+          desiredYaw = curYaw;
+        } else if (is180Building()) {
+          const off180 = getOffset180();
+          spawnX = off180.x + (unit === 'west' ? -room.cx : room.cx);
+          spawnZ = pz(room.cz) + off180.z;
+          desiredYaw = curYaw;
+        } else {
+          const roomRx = room.id === 'elevator' ? 2.95 : (room.id === 'storage' ? 3.85 : room.cx);
+          const roomRz = room.id === 'elevator' ? 1.40 : room.cz;
+          spawnX = px(unit === 'west' ? -roomRx : roomRx) + shift.dx;
+          spawnZ = pz(roomRz) + shift.dz;
+          desiredYaw = room.id === 'storage' ? (unit === 'west' ? -Math.PI / 2 : Math.PI / 2) : curYaw;
+        }
       } else if (
-        controls.target.x >= -23.0 &&
-        controls.target.x <= 8.5 &&
-        controls.target.z >= -8.5 &&
-        controls.target.z <= 8.5 &&
+        (STATE.building === '235'
+          ? (controls.target.x >= SITE_235_OFFSET.x - 12.0 && controls.target.x <= SITE_235_OFFSET.x + 12.0 && controls.target.z >= SITE_235_OFFSET.z - 8.0 && controls.target.z <= SITE_235_OFFSET.z + 8.0)
+          : (is180Building()
+            ? (Math.abs(controls.target.x - getOffset180().x) <= 21.0 && Math.abs(controls.target.z - getOffset180().z) <= 8.0)
+            : (controls.target.x >= shift.dx - 23.0 && controls.target.x <= shift.dx + (STATE.building === '3' ? 42.0 : 12.0) && controls.target.z >= shift.dz - 8.5 && controls.target.z <= shift.dz + 8.5))) &&
         camera.position.distanceTo(controls.target) < 16
       ) {
         // 就地进入漫游：直接落在当前视野注视的房间位置（自动避开墙体/家具）
@@ -7974,8 +8785,17 @@
         spawnZ = controls.target.z;
         desiredYaw = curYaw;
       } else {
-        spawnX = STATE.activeUnit === 'west' ? mirrorWorldX(px(5.7)) : px(5.7);
-        spawnZ = pz(9.5);
+        if (STATE.building === '235') {
+          spawnX = px(STATE.floorType === 'even' ? 19.1 : 3.8) + SITE_235_OFFSET.x;
+          spawnZ = pz(7.4) + SITE_235_OFFSET.z;
+        } else if (is180Building()) {
+          const off180 = getOffset180();
+          spawnX = off180.x + (STATE.activeUnit === 'west' ? -7.90 : 7.90);
+          spawnZ = pz(8.40) + off180.z;
+        } else {
+          spawnX = (STATE.activeUnit === 'west' ? mirrorWorldX(px(5.7)) : px(5.7)) + shift.dx;
+          spawnZ = pz(9.5) + shift.dz;
+        }
         desiredYaw = 0;
       }
 
@@ -8036,6 +8856,7 @@
       walkState.lastY = e.clientY;
       walkState.targetYaw -= dx * 0.0042;
       walkState.targetPitch = Math.max(-1.15, Math.min(1.15, walkState.targetPitch - dy * 0.0038));
+      requestRender();
     });
     window.addEventListener('pointerup', () => { walkState.dragging = false; });
 
@@ -8047,13 +8868,14 @@
         return;
       }
       walkState.keys[e.code] = true;
+      requestRender();
     });
     window.addEventListener('keyup', (e) => { walkState.keys[e.code] = false; });
     window.addEventListener('blur', () => { walkState.keys = {}; walkState.dragging = false; });
 
     document.querySelectorAll('.move-pad').forEach(btn => {
       const dir = btn.dataset.move;
-      const setFlag = (v) => { walkState.keys['PAD_' + dir] = v; };
+      const setFlag = (v) => { walkState.keys['PAD_' + dir] = v; if (v) requestRender(); };
       btn.addEventListener('pointerdown', () => setFlag(true));
       btn.addEventListener('pointerup', () => setFlag(false));
       btn.addEventListener('pointerleave', () => setFlag(false));
@@ -8067,14 +8889,23 @@
       const cy = e.clientY - rect.top;
       const ux = miniMapGeom.minUx + (cx - miniMapGeom.padX) / miniMapGeom.scale;
       const uz = miniMapGeom.minUz + (cy - miniMapGeom.padY) / miniMapGeom.scale;
-      if (ux < miniMapGeom.minUx - 0.3 || ux > miniMapGeom.maxUx + 0.3 || uz < -0.5 || uz > 14.3) return;
-      const wx = px(ux);
-      const wz = pz(uz);
+      if (ux < miniMapGeom.minUx - 0.3 || ux > miniMapGeom.maxUx + 0.3 || uz < -0.5 || uz > 14.9) return;
+      let wx, wz;
+      if (is180Building()) {
+        const off180 = getOffset180();
+        wx = ux + off180.x;
+        wz = pz(uz) + off180.z;
+      } else {
+        const walkShift = STATE.building === '235' ? { dx: SITE_235_OFFSET.x, dz: SITE_235_OFFSET.z } : getSiteShift143(STATE.building, 0);
+        wx = px(ux) + walkShift.dx;
+        wz = pz(uz) + walkShift.dz;
+      }
       const safe = findWalkableSpawn(wx, wz);
       camera.position.set(safe.x, 1.65, safe.z);
       walkState.velX = 0;
       walkState.velZ = 0;
       updateWalkTelemetry();
+      requestRender();
     });
 
     document.getElementById('toggleMiniMapBtn').addEventListener('click', (e) => {
@@ -8130,10 +8961,17 @@
     let inspectedRoom = null;
     function showInspector(r, unit = STATE.activeUnit) {
       inspectedRoom = { room: r, unit };
-      const unitPrefix = unit === 'west' ? '西户(镜像) · ' : '东户 · ';
-      document.getElementById('inspTitle').textContent = unitPrefix + r.name;
-      document.getElementById('inspTag').textContent = r.gift;
-      document.getElementById('inspMeta').textContent = `面积 ${r.area} · 层高 3.15m (净高 ${getWallH().toFixed(2)}m)`;
+      if (STATE.building === '235') {
+        document.getElementById('inspTitle').textContent = '2# 235㎡ · ' + r.name;
+        document.getElementById('inspTag').textContent = r.gift || r.hLabel || '6.4m 挑高';
+        document.getElementById('inspMeta').textContent = `面积 ${r.area} · 区域高度 ${r.hLabel || '3.20m'}`;
+      } else {
+        const bTag = is180Building() ? `${STATE.building === '5' ? '4/5#' : STATE.building + '#'} 180㎡ · ` : '';
+        const unitPrefix = bTag + (unit === 'west' ? '西户(镜像) · ' : '东户 · ');
+        document.getElementById('inspTitle').textContent = unitPrefix + r.name;
+        document.getElementById('inspTag').textContent = r.gift;
+        document.getElementById('inspMeta').textContent = `面积 ${r.area} · 层高 3.15m (净高 ${getWallH().toFixed(2)}m)`;
+      }
       document.getElementById('inspNote').textContent = r.note;
       document.getElementById('roomInspector').classList.remove('hidden');
     }
@@ -8154,20 +8992,64 @@
     document.getElementById('exitWalkBtn').addEventListener('click', () => exitWalkMode());
 
     function updateFloorUI() {
+      const is235 = STATE.building === '235';
+      const is180 = is180Building();
       const isEven = STATE.floorType === 'even';
-      const isOpen = STATE.layoutMode === '3bed_open';
-      const title = (isEven
-        ? '嘉宏·万流江宁 143㎡ 偶数层'
-        : '嘉宏·万流江宁 143㎡ 奇数层') + (isOpen ? ' (4改3 大横厅)' : '') + ' 3D 造型图';
-      document.title = title + ' (层高 3.15m)';
+      const isOpen = !is180 && STATE.layoutMode === '3bed_open';
+
+      document.querySelectorAll('.only-143').forEach(el => el.classList.toggle('hidden', is235));
+      document.querySelectorAll('.only-143-only').forEach(el => el.classList.toggle('hidden', is235 || is180));
+      document.querySelectorAll('.only-235').forEach(el => el.classList.toggle('hidden', !is235));
+      document.querySelectorAll('.bld-btn').forEach(b => {
+        const active = b.dataset.building === STATE.building;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-300', !active);
+        b.classList.toggle('hover:bg-white/10', !active);
+      });
+
+      const bldPrefix = is180
+        ? (STATE.building === '5' ? '4/5# ' : `${STATE.building}# `)
+        : (STATE.building === '3' ? '3# ' : (STATE.building === '7' ? '7# ' : '1# '));
+      const bldModeSuffix = STATE.building === '3' ? ' (无斜四联)' : (STATE.building === '7' ? ' (东西两户双拼)' : '');
+      const title = is235
+        ? `嘉宏·万流江宁 2# 235㎡ ${isEven ? '偶数层 (东挑高)' : '奇数层 (西挑高)'} 3D 造型图`
+        : (is180
+          ? `嘉宏·万流江宁 ${bldPrefix}180㎡ ${isEven ? '偶数层 (西南14.4㎡露台)' : '奇数层 (南中14.3㎡露台)'} 3D 造型图`
+          : ((isEven ? `嘉宏·万流江宁 ${bldPrefix}143㎡ 偶数层` : `嘉宏·万流江宁 ${bldPrefix}143㎡ 奇数层`) + bldModeSuffix + (isOpen ? ' (4改3 大横厅)' : '') + ' 3D 造型图'));
+      document.title = is235 ? title : (title + ' (层高 3.15m)');
+
       const hudTitle = document.getElementById('hudTitle');
       const hudSub = document.getElementById('hudSubtitle');
+      const bldBadge = document.getElementById('buildingTagBadge');
+      const livingBtn = document.getElementById('livingCamBtn');
       const terraceBtn = document.getElementById('terraceCamBtn');
+      const entryBtn = document.getElementById('entryCamBtn');
       const upperLbl = document.getElementById('upperGhostLabel');
       const upperWrap = document.getElementById('upperModeWrap');
+      const panelOdd = document.getElementById('panelOddBtn');
+      const panelEven = document.getElementById('panelEvenBtn');
+      const hmodeTitle = document.getElementById('hmodeTitle');
+      const hmodeStructBtn = document.getElementById('hmodeStructBtn');
+      const hmodeClearBtn = document.getElementById('hmodeClearBtn');
+      const curtainLbl = document.getElementById('curtainLabelText');
+      const ceilLbl = document.getElementById('ceilingLabelText');
+
       if (hudTitle) hudTitle.textContent = title;
+      if (bldBadge) bldBadge.textContent = is235 ? '四代住宅 · 两梯一户' : (is180 ? '四代住宅 · 4室2厅3卫' : '四代住宅');
       if (hudSub) {
-        if (isOpen) {
+        if (is235) {
+          hudSub.textContent = '3室2厅4卫 · 建面 235㎡ / 套内 173.2㎡ / 赠送 44.2㎡ (实得率 93%) · 轴网 22.90m × 14.65m';
+        } else if (is180) {
+          const locDesc = STATE.building === '5' ? '西南 4/5#(官方销许5#)' : (STATE.building === '6' ? '南中 6#' : '东南 8#');
+          hudSub.textContent = isEven
+            ? `${locDesc} 180㎡ 偶数层 · 4室2厅3卫 · 套内 145.6㎡ / 赠送 38.1㎡ (实得率 102%) · 20.80m × 12.80m`
+            : `${locDesc} 180㎡ 奇数层 · 4室2厅3卫 · 套内 146.4㎡ / 赠送 33.7㎡ (实得率 100%) · 20.80m × 12.30m`;
+        } else if (STATE.building === '3') {
+          hudSub.textContent = `3# 东北无斜四联 (4户/层 · 同款143㎡${isOpen ? '4改3' : '4室'}) · 总面宽 58.80m × 14.00m · 东北基准`;
+        } else if (STATE.building === '7') {
+          hudSub.textContent = `7# 南排中东双拼 (东西两户 · 同款143㎡${isOpen ? '4改3' : '4室'}) · 总面宽 29.40m × 14.00m · 悬浮泳池南侧`;
+        } else if (isOpen) {
           hudSub.textContent = isEven
             ? '3室2厅2卫 (4改3) · 7.80m 大横厅开放书房 + 11.7㎡露台 · 建面 143㎡ / 套内 108.6㎡ / 赠送 27.9㎡ (实得率 95%)'
             : '3室2厅2卫 (4改3) · 7.80m 大横厅开放书房 + 9.8㎡露台 · 建面 143㎡ / 套内 108.7㎡ / 赠送 25.9㎡ (实得率 94%)';
@@ -8177,8 +9059,17 @@
             : '4室2厅2卫 · 建面 143㎡ / 套内 108.7㎡ / 赠送 25.9㎡ (实得率 94%) · 轴网 14.7m × 14.0m';
         }
       }
-      if (terraceBtn) terraceBtn.textContent = isEven ? '11.7㎡ 挑空露台' : '9.8㎡ 挑空露台';
-      if (upperLbl) upperLbl.textContent = isEven ? '叠加奇数上层 (6.3m错层)' : '叠加偶数上层 (6.3m错层)';
+      if (livingBtn) livingBtn.textContent = is235 ? '6.4m 挑高墅厅' : (is180 ? '5.8m 大横厅' : '客餐厅');
+      if (terraceBtn) terraceBtn.textContent = is235 ? '18㎡ 双弧露台' : (is180 ? (isEven ? '14.4㎡ 西南露台' : '14.3㎡ 双弧露台') : (isEven ? '11.7㎡ 挑空露台' : '9.8㎡ 挑空露台'));
+      if (entryBtn) entryBtn.textContent = is235 ? '双梯入户/餐厨' : '独立入户/餐厨';
+      if (panelOdd) panelOdd.textContent = is235 ? '奇数层 (西6.4m挑高)' : (is180 ? '奇数层 (14.3㎡南中露台)' : '奇数层 (9.8㎡露台)');
+      if (panelEven) panelEven.textContent = is235 ? '偶数层 (东6.4m挑高)' : (is180 ? '偶数层 (14.4㎡西南露台)' : '偶数层 (11.7㎡露台)');
+      if (hmodeTitle) hmodeTitle.textContent = is235 ? '3.20m / 6.40m 层高解析' : '3.15m 层高解析';
+      if (hmodeStructBtn) hmodeStructBtn.textContent = is235 ? '标准 3.2m / 6.4m' : '结构 3.15m (净 3.0m)';
+      if (hmodeClearBtn) hmodeClearBtn.textContent = is235 ? '全高墙体模式' : '墙体全高 3.15m';
+      if (curtainLbl) curtainLbl.textContent = is235 ? '拉开全屋双层窗帘 (6.4m弧形纱+布帘)' : '拉开落地窗薄纱窗帘';
+      if (ceilLbl) ceilLbl.textContent = is235 ? '显示静区 3.2m / 挑高 6.4m 顶板' : '显示 3.15m 封闭顶板';
+      if (upperLbl) upperLbl.textContent = is235 ? '奇偶双层咬合 (6.4m错层)' : (isEven ? '叠加奇数上层 (6.3m错层)' : '叠加偶数上层 (6.3m错层)');
       if (upperWrap) upperWrap.classList.toggle('hidden', !STATE.showUpperGhost);
       const topStackBtn = document.getElementById('topStackBtn');
       if (topStackBtn) {
@@ -8187,6 +9078,12 @@
         topStackBtn.classList.toggle('font-semibold', STATE.showUpperGhost);
         topStackBtn.classList.toggle('bg-white/10', !STATE.showUpperGhost);
         topStackBtn.classList.toggle('text-slate-200', !STATE.showUpperGhost);
+      }
+      const tfBtn = document.getElementById('towerFacadeBtn235');
+      if (tfBtn) {
+        tfBtn.classList.toggle('bg-amber-600', STATE.showTowerFacade235);
+        tfBtn.classList.toggle('text-white', STATE.showTowerFacade235);
+        tfBtn.classList.toggle('bg-white/10', !STATE.showTowerFacade235);
       }
       document.querySelectorAll('.floor-btn').forEach(b => {
         const active = b.dataset.floor === STATE.floorType;
@@ -8211,12 +9108,109 @@
       });
     }
 
-    document.querySelectorAll('.floor-btn').forEach(btn => {
+    async function activateSiteTarget(targetId) {
+      if (targetId === 'east143' || targetId === 'west143') {
+        const unitSide = targetId === 'east143' ? 'east' : 'west';
+        STATE[unitSide === 'east' ? 'showEast' : 'showWest'] = true;
+        const chk = document.getElementById(unitSide === 'east' ? 'chkShowEast' : 'chkShowWest');
+        if (chk) chk.checked = true;
+        selectUnit(unitSide, false);
+        updateSceneUI();
+        await rebuildScene();
+        updateSunlight();
+        flyTo('overview');
+        return;
+      }
+      if (targetId === 'neighbor143') {
+        STATE.showNeighbors = true;
+        const chk = document.getElementById('chkNeighbors');
+        if (chk) chk.checked = true;
+        updateSceneUI();
+        if (STATE.building !== '143') {
+          await switchBuilding('143', false);
+        } else {
+          await rebuildScene();
+          updateSunlight();
+          flyTo('overview');
+        }
+        return;
+      }
+      await switchBuilding(targetId, false);
+    }
+
+    async function switchBuilding(buildingId, immediate = false) {
+      if (STATE.building === buildingId && !immediate) return;
+      if (STATE.walkMode) exitWalkMode(false);
+      STATE.building = buildingId;
+      inspectedRoom = null;
+      document.getElementById('roomInspector').classList.add('hidden');
+      measureGroup.clear();
+      document.querySelectorAll('.measure-label').forEach(el => el.remove());
+      measureStart = null;
+      if (STATE.building === '235') {
+        STATE.showTowerFacade235 = false;
+      } else if (['3', '5', '6', '7', '8'].includes(buildingId)) {
+        STATE.showEast = true;
+        STATE.showWest = true;
+        const chkE = document.getElementById('chkShowEast');
+        const chkW = document.getElementById('chkShowWest');
+        if (chkE) chkE.checked = true;
+        if (chkW) chkW.checked = true;
+        updateSceneUI();
+      }
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('unit', buildingId);
+      window.history.replaceState({}, '', nextUrl);
+      updateFloorUI();
+      await rebuildScene();
+      flyTo('overview', immediate);
+    }
+
+    document.querySelectorAll('.bld-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchBuilding(btn.dataset.building, false));
+    });
+
+    document.querySelectorAll('.glass-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        STATE.glassMode = btn.dataset.glass;
+        document.querySelectorAll('.glass-btn').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('bg-sky-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('text-slate-300', !active);
+        });
+        rebuildScene();
+      });
+    });
+
+    document.getElementById('towerFacadeBtn235').addEventListener('click', async () => {
+      STATE.showTowerFacade235 = !STATE.showTowerFacade235;
+      if (STATE.showTowerFacade235) {
+        STATE.showUpperGhost = false;
+        const chk = document.getElementById('chkUpperGhost');
+        if (chk) chk.checked = false;
+      }
+      updateFloorUI();
+      await rebuildScene();
+      flyTo('overview');
+    });
+
+    document.getElementById('chkFurniture235').addEventListener('change', (e) => {
+      STATE.showFurniture235 = e.target.checked;
+      applyVisibility();
+    });
+    document.getElementById('chkFacadeTrim235').addEventListener('change', (e) => {
+      STATE.showFacadeTrim235 = e.target.checked;
+      rebuildScene();
+    });
+
+    document.querySelectorAll('.floor-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
         if (STATE.floorType === btn.dataset.floor) return;
         STATE.floorType = btn.dataset.floor;
         updateFloorUI();
-        rebuildScene();
+        await rebuildScene();
+        if (STATE.building === '235') flyTo('overview');
         if (inspectedRoom) {
           const updatedRoom = getRooms().find(item => item.id === inspectedRoom.room.id);
           if (updatedRoom) showInspector(updatedRoom, inspectedRoom.unit);
@@ -8373,6 +9367,7 @@
           if (ctrl.isStorage800) ctrl.isOpen = STATE.storageOpen;
         }
       }
+      requestRender();
     }
     function setAllDoorsOpen(open) {
       for (const ctrl of animatedDoors) {
@@ -8380,6 +9375,7 @@
         ctrl.isOpen = Boolean(open);
       }
       setStorageOpen(open, false);
+      requestRender();
     }
     function setAllCurtainsOpen(open) {
       STATE.curtainsOpen = Boolean(open);
@@ -8388,6 +9384,7 @@
       for (const ctrl of animatedDoors) {
         if (ctrl.isCurtain) ctrl.isOpen = STATE.curtainsOpen;
       }
+      requestRender();
     }
     document.getElementById('storageDoorBtn').addEventListener('click', () => setStorageOpen(!STATE.storageOpen));
     document.getElementById('chkOpenStorage').addEventListener('change', (e) => setStorageOpen(e.target.checked));
@@ -8403,6 +9400,7 @@
     if (topStackBtnEl) {
       topStackBtnEl.addEventListener('click', () => {
         STATE.showUpperGhost = !STATE.showUpperGhost;
+        if (STATE.building === '235' && STATE.showUpperGhost) STATE.showTowerFacade235 = false;
         if (STATE.showUpperGhost && STATE.upperMode === 'ghost') {
           STATE.upperMode = 'solid';
         }
@@ -8415,8 +9413,9 @@
 
     document.getElementById('chkUpperGhost').addEventListener('change', (e) => {
       STATE.showUpperGhost = e.target.checked;
+      if (STATE.building === '235' && STATE.showUpperGhost) STATE.showTowerFacade235 = false;
       updateFloorUI();
-      if (isTwinMode() && STATE.floorType === 'even' && STATE.upperMode === 'solid') {
+      if (STATE.building === '235' || (isTwinMode() && STATE.floorType === 'even' && STATE.upperMode === 'solid')) {
         rebuildScene();
       } else {
         applyVisibility();
@@ -8435,6 +9434,10 @@
       updateSceneUI();
       rebuildScene();
       updateSunlight();
+    });
+    document.getElementById('chkShowSiteBuildings').addEventListener('change', (e) => {
+      STATE.showSiteBuildings = e.target.checked;
+      rebuildScene();
     });
     document.getElementById('chkEastFurniture').addEventListener('change', (e) => {
       STATE.showEastFurniture = e.target.checked;
@@ -8467,6 +9470,7 @@
       measureGroup.clear();
       document.querySelectorAll('.measure-label').forEach(el => el.remove());
       measureStart = null;
+      requestRender();
     });
 
     document.getElementById('sunSlider').addEventListener('input', (e) => {
@@ -8513,8 +9517,9 @@
     }
 
     function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.1);
+      _renderQueued = false;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      let keepAnimating = false;
       const shiftBoost = (walkState.keys['ShiftLeft'] || walkState.keys['ShiftRight']) ? 1.8 : 1.0;
 
       // 漫游广角 FOV 与近裁剪面平滑过渡（漫游默认 80° 广角还原真实室内尺度，沙盘恢复 45° 低畸变）
@@ -8527,6 +9532,7 @@
         if (Math.abs(camera.fov - targetFov) <= 0.05) camera.fov = targetFov;
         if (Math.abs(camera.near - targetNear) <= 0.002) camera.near = targetNear;
         camera.updateProjectionMatrix();
+        keepAnimating = true;
       }
 
       if (STATE.walkMode) {
@@ -8536,12 +9542,16 @@
           - (walkState.keys['KeyD'] || walkState.keys['ArrowRight'] || walkState.keys['PAD_right'] ? 1 : 0);
         if (turnIn !== 0) {
           walkState.targetYaw += turnIn * turnSpeed;
+          keepAnimating = true;
         }
 
-        const rotAlpha = 1 - Math.exp(-22 * dt);
-        walkState.yaw += (walkState.targetYaw - walkState.yaw) * rotAlpha;
-        walkState.pitch += (walkState.targetPitch - walkState.pitch) * rotAlpha;
-        updateWalkCameraRotation();
+        if (Math.abs(walkState.targetYaw - walkState.yaw) > 0.0005 || Math.abs(walkState.targetPitch - walkState.pitch) > 0.0005) {
+          const rotAlpha = 1 - Math.exp(-22 * dt);
+          walkState.yaw += (walkState.targetYaw - walkState.yaw) * rotAlpha;
+          walkState.pitch += (walkState.targetPitch - walkState.pitch) * rotAlpha;
+          updateWalkCameraRotation();
+          keepAnimating = true;
+        }
 
         const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(_worldUp, walkState.yaw);
         const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(_worldUp, walkState.yaw);
@@ -8560,6 +9570,7 @@
             desiredVx = _panDelta.x;
             desiredVz = _panDelta.z;
           }
+          keepAnimating = true;
         }
 
         const velAlpha = 1 - Math.exp(-14 * dt);
@@ -8567,13 +9578,14 @@
         walkState.velZ += (desiredVz - walkState.velZ) * velAlpha;
         if (Math.hypot(walkState.velX, walkState.velZ) > 0.015) {
           moveWalkWithCollision(walkState.velX * dt, walkState.velZ * dt);
+          keepAnimating = true;
         } else if (desiredVx === 0 && desiredVz === 0) {
           walkState.velX = 0;
           walkState.velZ = 0;
         }
 
         camera.position.y = 1.65;
-        updateWalkTelemetry();
+        if (keepAnimating) updateWalkTelemetry();
       } else {
         const panFwdIn = (walkState.keys['KeyW'] || walkState.keys['ArrowUp'] ? 1 : 0)
           - (walkState.keys['KeyS'] || walkState.keys['ArrowDown'] ? 1 : 0);
@@ -8598,17 +9610,19 @@
             controls.target.add(_panDelta);
             camera.position.add(_panDelta);
           }
+          keepAnimating = true;
         }
 
         let focusingFrame = false;
         if (cameraFocusAnim) {
           focusingFrame = true;
-          const alpha = 1 - Math.exp(-10 * dt);
+          keepAnimating = true;
+          const alpha = 1 - Math.exp(-14 * dt);
           camera.position.lerp(cameraFocusAnim.pos, alpha);
           controls.target.lerp(cameraFocusAnim.target, alpha);
           if (
-            camera.position.distanceTo(cameraFocusAnim.pos) < 0.015 &&
-            controls.target.distanceTo(cameraFocusAnim.target) < 0.015
+            camera.position.distanceTo(cameraFocusAnim.pos) < 0.04 &&
+            controls.target.distanceTo(cameraFocusAnim.target) < 0.04
           ) {
             camera.position.copy(cameraFocusAnim.pos);
             controls.target.copy(cameraFocusAnim.target);
@@ -8617,18 +9631,17 @@
         }
 
         if (focusingFrame) {
-          // 聚焦滑行期间临时禁用阻尼，清除先前的拖拽惯性避免回弹
           const prevDamping = controls.enableDamping;
           controls.enableDamping = false;
           controls.update();
           controls.enableDamping = prevDamping;
         } else {
-          controls.update();
+          if (controls.update()) keepAnimating = true;
         }
         const prevY = controls.target.y;
-        const clampedX = THREE.MathUtils.clamp(controls.target.x, getTargetMinX(), TARGET_BOUNDS.maxX);
-        const clampedY = THREE.MathUtils.clamp(prevY, TARGET_BOUNDS.minY, TARGET_BOUNDS.maxY);
-        const clampedZ = THREE.MathUtils.clamp(controls.target.z, TARGET_BOUNDS.minZ, TARGET_BOUNDS.maxZ);
+        const clampedX = THREE.MathUtils.clamp(controls.target.x, getTargetMinX(), getTargetMaxX());
+        const clampedY = THREE.MathUtils.clamp(prevY, TARGET_BOUNDS.minY, getTargetMaxY());
+        const clampedZ = THREE.MathUtils.clamp(controls.target.z, getTargetMinZ(), getTargetMaxZ());
         if (clampedX !== controls.target.x || clampedY !== prevY || clampedZ !== controls.target.z) {
           camera.position.x += clampedX - controls.target.x;
           camera.position.y += clampedY - prevY;
@@ -8644,8 +9657,12 @@
           ctrl.anim += (target - ctrl.anim) * Math.min(1, dt * 8);
           if (Math.abs(target - ctrl.anim) <= 0.001) ctrl.anim = target;
           ctrl.update(ctrl.anim);
+          keepAnimating = true;
         }
-        if (ctrl.onTick) ctrl.onTick(elapsed, ctrl.anim);
+        if (ctrl.onTick) {
+          ctrl.onTick(elapsed, ctrl.anim);
+          if (ctrl.isOpen) keepAnimating = true;
+        }
       }
 
       for (const item of swayingItems) {
@@ -8654,6 +9671,7 @@
 
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
+      if (keepAnimating) requestRender();
     }
 
     window.addEventListener('resize', () => {
@@ -8661,15 +9679,22 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       labelRenderer.setSize(window.innerWidth, window.innerHeight);
+      requestRender();
     });
 
-    updateFloorUI();
-    selectUnit(STATE.activeUnit, false);
-    updateSceneUI();
-    rebuildScene();
-    updateSunlight();
-    flyTo('overview', true);
-    animate();
+    (async () => {
+      const chkE = document.getElementById('chkShowEast');
+      const chkW = document.getElementById('chkShowWest');
+      if (chkE) chkE.checked = STATE.showEast;
+      if (chkW) chkW.checked = STATE.showWest;
+      updateFloorUI();
+      selectUnit(STATE.activeUnit, false);
+      updateSceneUI();
+      await rebuildScene();
+      updateSunlight();
+      flyTo('overview', true);
+      requestRender();
+    })();
   </script>
 </body>
 </html>
