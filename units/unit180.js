@@ -39,20 +39,55 @@ export function createBuilding180(ctx) {
     const pivot = new THREE.Group();
     pivot.position.set(px(hingeX), 0, pz(hingeZ));
 
-    const leaf = new THREE.Mesh(
-      new THREE.BoxGeometry(orient === 'x' ? width : thick, H - 0.04, orient === 'x' ? thick : width),
-      mat
-    );
-    leaf.position.set(
-      orient === 'x' ? dir * (width / 2) : 0,
-      (H - 0.04) / 2 + 0.02,
-      orient === 'z' ? dir * (width / 2) : 0
-    );
-    leaf.castShadow = !isGlass;
-    leaf.receiveShadow = true;
-    pivot.add(leaf);
+    const hitMeshes = [];
+    if (isGlass) {
+      const fw = 0.032;
+      const ft = Math.max(thick, 0.048);
+      const addPart = (lx1, ly1, lz1, lx2, ly2, lz2, pMat) => {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.abs(lx2 - lx1), Math.abs(ly2 - ly1), Math.abs(lz2 - lz1)),
+          pMat
+        );
+        m.position.set((lx1 + lx2) / 2, (ly1 + ly2) / 2, (lz1 + lz2) / 2);
+        m.castShadow = pMat !== mat;
+        m.receiveShadow = true;
+        pivot.add(m);
+        hitMeshes.push(m);
+        return m;
+      };
+      const u0 = dir > 0 ? 0 : -width;
+      const u1 = dir > 0 ? width : 0;
+      const fMat = mats.frame;
+      if (orient === 'x') {
+        addPart(u0, 0.02, -ft / 2, u0 + fw, H - 0.02, ft / 2, fMat);
+        addPart(u1 - fw, 0.02, -ft / 2, u1, H - 0.02, ft / 2, fMat);
+        addPart(u0 + fw, 0.02, -ft / 2, u1 - fw, 0.02 + fw, ft / 2, fMat);
+        addPart(u0 + fw, H - 0.02 - fw, -ft / 2, u1 - fw, H - 0.02, ft / 2, fMat);
+        addPart(u0 + fw, 0.02 + fw, -0.012, u1 - fw, H - 0.02 - fw, 0.012, mat);
+      } else {
+        addPart(-ft / 2, 0.02, u0, ft / 2, H - 0.02, u0 + fw, fMat);
+        addPart(-ft / 2, 0.02, u1 - fw, ft / 2, H - 0.02, u1, fMat);
+        addPart(-ft / 2, 0.02, u0 + fw, ft / 2, 0.02 + fw, u1 - fw, fMat);
+        addPart(-ft / 2, H - 0.02 - fw, u0 + fw, ft / 2, H - 0.02, u1 - fw, fMat);
+        addPart(-0.012, 0.02 + fw, u0 + fw, 0.012, H - 0.02 - fw, u1 - fw, mat);
+      }
+    } else {
+      const leaf = new THREE.Mesh(
+        new THREE.BoxGeometry(orient === 'x' ? width : thick, H - 0.04, orient === 'x' ? thick : width),
+        mat
+      );
+      leaf.position.set(
+        orient === 'x' ? dir * (width / 2) : 0,
+        (H - 0.04) / 2 + 0.02,
+        orient === 'z' ? dir * (width / 2) : 0
+      );
+      leaf.castShadow = true;
+      leaf.receiveShadow = true;
+      pivot.add(leaf);
+      hitMeshes.push(leaf);
+    }
 
-    const handleMat = mats.champagneGold || mats.frame;
+    const handleMat = isGlass ? mats.frame : (mats.champagneGold || mats.frame);
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.03), handleMat);
     handle.position.set(
       orient === 'x' ? dir * (width - 0.08) : 0,
@@ -62,7 +97,7 @@ export function createBuilding180(ctx) {
     pivot.add(handle);
     parent.add(pivot);
 
-    registerDoor([leaf], {
+    registerDoor(hitMeshes, {
       isOpen: Boolean(opts.defaultOpen),
       isStorage800: Boolean(opts.isStorage800),
       update(anim) {
@@ -80,19 +115,20 @@ export function createBuilding180(ctx) {
     addBox(parent, x2 - 0.10, zWall, x2, zWall + depth, 0, bayH + 0.14, mats.wallExt);
   }
 
-  function addCurvedTerrace180(g, x1, x2, z1, z2, cornerMode, mats) {
-    const r = 1.05;
+  function addCurvedTerrace180(g, x1, x2, z1, z2, cornerMode, mats, opts = {}) {
+    const isOuterSW = cornerMode === 'sw';
+    const r = isOuterSW ? 1.05 : 0.85;
     const shape = new THREE.Shape();
-    if (cornerMode === 'sw') {
-      // 西南转角弧（偶数层 14.4㎡）
+    if (isOuterSW) {
+      // 偶数层 14.4㎡ 露台：X=x1(0.0) 对齐双拼分户隔断直角收口，外侧 X=x2(5.00) 做圆角外挑弧
       shape.moveTo(px(x1), pz(z1));
       shape.lineTo(px(x2), pz(z1));
-      shape.lineTo(px(x2), pz(z2));
-      shape.lineTo(px(x1 + r), pz(z2));
-      shape.absarc(px(x1 + r), pz(z2 - r), r, Math.PI * 0.5, Math.PI, false);
+      shape.lineTo(px(x2), pz(z2 - r));
+      shape.absarc(px(x2 - r), pz(z2 - r), r, 0, Math.PI * 0.5, false);
+      shape.lineTo(px(x1), pz(z2));
       shape.closePath();
     } else {
-      // 南中双弧（奇数层 14.3㎡）
+      // 奇数层 14.3㎡ 南中双弧：两侧外角均做顺滑圆弧收边
       shape.moveTo(px(x1), pz(z1));
       shape.lineTo(px(x2), pz(z1));
       shape.lineTo(px(x2), pz(z2 - r));
@@ -110,34 +146,176 @@ export function createBuilding180(ctx) {
     deck.receiveShadow = true;
     g.add(deck);
 
-    // 环绕玻璃栏板 + 香槟金外沿装饰条
-    const xL = cornerMode === 'sw' ? x1 + r : x1 + r;
-    const xR = cornerMode === 'sw' ? x2 : x2 - r;
-    addBox(g, xL, z2 - 0.05, xR, z2 - 0.01, 0.02, 1.15, mats.terraceGlass, false, false);
-    addBox(g, xL, z2 - 0.07, xR, z2 + 0.01, 1.15, 1.20, mats.champagneGold);
-    addBox(g, x1 + 0.01, z1, x1 + 0.05, z2 - r, 0.02, 1.15, mats.terraceGlass, false, false);
-    if (cornerMode !== 'sw') {
-      addBox(g, x2 - 0.05, z1, x2 - 0.01, z2 - r, 0.02, 1.15, mats.terraceGlass, false, false);
+    // 环绕式玻璃栏板 + 香槟金顶扶手 + 贴合弧边外沿金属眉线（含弧角连续护栏，无悬空缺口与穿墙突梁）
+    const glassBot = 0.02;
+    const glassTop = 1.15;
+    const railTop = 1.20;
+    const trimBot = -0.16;
+    const trimTop = 0.02;
+
+    const addArcRailingSegs = (cx, cz, aStart, aEnd) => {
+      const segs = 12;
+      const rGlass = r - 0.03;
+      const rTrim = r - 0.02;
+      for (let i = 0; i < segs; i++) {
+        const a0 = aStart + (aEnd - aStart) * (i / segs);
+        const a1 = aStart + (aEnd - aStart) * ((i + 1) / segs);
+        const am = (a0 + a1) * 0.5;
+        const chordGlass = 2 * rGlass * Math.sin(Math.abs(a1 - a0) * 0.5) + 0.012;
+        const chordTrim = 2 * rTrim * Math.sin(Math.abs(a1 - a0) * 0.5) + 0.014;
+        const rotY = -am + Math.PI / 2;
+
+        const gx = px(cx + Math.cos(am) * rGlass);
+        const gz = pz(cz + Math.sin(am) * rGlass);
+        const glassMesh = new THREE.Mesh(new THREE.BoxGeometry(chordGlass, glassTop - glassBot, 0.026), mats.terraceGlass);
+        glassMesh.position.set(gx, (glassBot + glassTop) / 2, gz);
+        glassMesh.rotation.y = rotY;
+        g.add(glassMesh);
+
+        const railMesh = new THREE.Mesh(new THREE.BoxGeometry(chordGlass + 0.008, railTop - glassTop, 0.068), mats.champagneGold);
+        railMesh.position.set(gx, (glassTop + railTop) / 2, gz);
+        railMesh.rotation.y = rotY;
+        railMesh.castShadow = true;
+        g.add(railMesh);
+
+        const tx = px(cx + Math.cos(am) * rTrim);
+        const tz = pz(cz + Math.sin(am) * rTrim);
+        const trimMesh = new THREE.Mesh(new THREE.BoxGeometry(chordTrim, trimTop - trimBot, 0.06), mats.champagneGold);
+        trimMesh.position.set(tx, (trimBot + trimTop) / 2, tz);
+        trimMesh.rotation.y = rotY;
+        trimMesh.castShadow = true;
+        g.add(trimMesh);
+      }
+    };
+
+    const addStraightRailX = (sx1, sx2, sz) => {
+      if (sx2 - sx1 <= 0.02) return;
+      addBox(g, sx1, sz - 0.043, sx2, sz - 0.017, glassBot, glassTop, mats.terraceGlass, false, false);
+      addBox(g, sx1, sz - 0.064, sx2, sz + 0.004, glassTop, railTop, mats.champagneGold);
+      addBox(g, sx1, sz - 0.05, sx2, sz + 0.01, trimBot, trimTop, mats.champagneGold);
+    };
+
+    const addStraightRailZ = (sx, sz1, sz2, sideDir) => {
+      if (sz2 - sz1 <= 0.02) return;
+      const gcx = sideDir > 0 ? sx - 0.03 : sx + 0.03;
+      const tcx = sideDir > 0 ? sx - 0.02 : sx + 0.02;
+      addBox(g, gcx - 0.013, sz1, gcx + 0.013, sz2, glassBot, glassTop, mats.terraceGlass, false, false);
+      addBox(g, gcx - 0.034, sz1, gcx + 0.034, sz2, glassTop, railTop, mats.champagneGold);
+      addBox(g, tcx - 0.03, sz1, tcx + 0.03, sz2, trimBot, trimTop, mats.champagneGold);
+    };
+
+    const xL = isOuterSW ? x1 : x1 + r;
+    const xR = x2 - r;
+    addStraightRailX(xL, xR, z2);
+    addArcRailingSegs(x2 - r, z2 - r, 0, Math.PI * 0.5);
+
+    const zStartRight = opts.zStartRight !== undefined ? opts.zStartRight : z1;
+    addStraightRailZ(x2, zStartRight, z2 - r, 1);
+
+    if (isOuterSW) {
+      if (!opts.hideCenterSideRail) {
+        addStraightRailZ(x1, z1, z2, -1);
+      }
     } else {
-      addBox(g, x2 - 0.05, z1, x2 - 0.01, z2, 0.02, 1.15, mats.terraceGlass, false, false);
+      addArcRailingSegs(x1 + r, z2 - r, Math.PI * 0.5, Math.PI);
+      const zStartLeft = opts.zStartLeft !== undefined ? opts.zStartLeft : z1;
+      addStraightRailZ(x1, zStartLeft, z2 - r, -1);
     }
-    addBox(g, x1, z2 - 0.06, x2, z2 + 0.04, -0.16, 0.02, mats.champagneGold);
   }
 
   function addMasterCornerBay(g, H, mats) {
-    // 主卧 6㎡ 270° L 型转角飘窗（包裹东侧 z:5.60..11.40 与南侧 x:16.80..20.80）
-    const sillH = 0.48;
-    const bayH = Math.min(H, 2.55);
-    addBox(g, 20.80, 5.60, 21.45, 11.40, 0.0, sillH, mats.slab);
-    addBox(g, 16.80, 11.40, 21.45, 12.05, 0.0, sillH, mats.slab);
-    // 外立面转角全景玻璃
-    addBox(g, 21.41, 5.60, 21.45, 11.98, sillH, bayH, mats.glass, false, false);
-    addBox(g, 16.80, 11.99, 21.45, 12.04, sillH, bayH, mats.glass, false, false);
-    // 飘窗顶檐与立挺
-    addBox(g, 20.80, 5.60, 21.46, 12.06, bayH, bayH + 0.14, mats.wallExt);
-    addBox(g, 16.80, 11.40, 21.46, 12.06, bayH, bayH + 0.14, mats.wallExt);
-    addBox(g, 21.38, 5.60, 21.46, 5.68, sillH, bayH + 0.14, mats.frame);
-    addBox(g, 16.80, 11.97, 16.88, 12.05, sillH, bayH + 0.14, mats.frame);
+    // 主卧 L 型无柱圆弧转角全景窗 + 东侧 0.55m 飘窗 (1:1 还原尚恩设计实景：南向地台低槛全高幕墙 + 圆弧无柱玻璃转角 + 东侧抬高飘窗)
+    const bayOutX = 21.35;
+    const southZ = 11.40;
+    const bayStartZ = 8.35;
+    const r = 0.72;
+    const cx = bayOutX - r;   // 20.63
+    const cz = southZ - r;    // 10.68
+    const baySillH = 0.48;
+    const transomBot = 0.52;
+    const transomTop = 0.58;
+    const winTop = Math.min(H, 2.60);
+
+    // 1) 转角落地窗延伸木地板 (覆盖 X=20.80..21.35, Z=10.68..11.40 圆角区，消除角落地面黑缝)
+    const extFloorShape = new THREE.Shape();
+    extFloorShape.moveTo(px(20.63), pz(10.68));
+    extFloorShape.lineTo(px(21.35), pz(10.68));
+    extFloorShape.absarc(px(cx), pz(cz), r, 0, Math.PI * 0.5, false);
+    extFloorShape.lineTo(px(20.63), pz(11.40));
+    extFloorShape.closePath();
+    const extFloorGeo = new THREE.ExtrudeGeometry(extFloorShape, { depth: 0.02, bevelEnabled: false, curveSegments: 12 });
+    extFloorGeo.rotateX(Math.PI / 2);
+    const extFloor = new THREE.Mesh(extFloorGeo, mats.woodFloor);
+    extFloor.position.y = -0.002;
+    extFloor.receiveShadow = true;
+    g.add(extFloor);
+
+    // 2) 南向全高L型幕墙 (X: 16.80..20.63, Z: 11.40)：低槛 + 下排固定玻璃 + 连续黑框腰档 + 巨幕全景窗
+    addBox(g, 16.80, southZ - 0.05, cx, southZ + 0.05, 0.0, 0.06, mats.frame);
+    addBox(g, 16.80, southZ - 0.02, cx, southZ + 0.02, 0.06, transomBot, mats.glass, false, false);
+    addBox(g, 16.80, southZ - 0.045, cx, southZ + 0.045, transomBot, transomTop, mats.frame);
+    addBox(g, 16.80, southZ - 0.02, cx, southZ + 0.02, transomTop, winTop, mats.glass, false, false);
+    addBox(g, 16.80, southZ - 0.045, cx, southZ + 0.045, winTop - 0.05, winTop, mats.frame);
+    if (H > winTop) addBox(g, 16.80, southZ - 0.06, cx, southZ + 0.06, winTop, H, mats.wallExt);
+    [16.84, 18.72, cx].forEach(mx => {
+      addBox(g, mx - 0.03, southZ - 0.045, mx + 0.03, southZ + 0.045, 0.06, winTop, mats.frame);
+    });
+    addBox(g, 17.05, 11.16, 20.30, 11.24, 0.001, 0.008, mats.frame, false, false); // 南向地面线性风口
+
+    // 3) 东南无柱圆弧全景转角 (中心 20.63, 10.68, 半径 r=0.72, 12 段光滑玻璃幕墙)
+    const segs = 12;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * (Math.PI * 0.5);
+      const a1 = ((i + 1) / segs) * (Math.PI * 0.5);
+      const am = (a0 + a1) * 0.5;
+      const chord = 2 * r * Math.sin(Math.abs(a1 - a0) * 0.5) + 0.012;
+      const rotY = -am + Math.PI / 2;
+      const ax = px(cx + Math.cos(am) * r);
+      const az = pz(cz + Math.sin(am) * r);
+      const addSeg = (y1, y2, thick, mat, shadow = true) => {
+        if (y2 <= y1) return;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(chord, y2 - y1, thick), mat);
+        m.position.set(ax, (y1 + y2) / 2, az);
+        m.rotation.y = rotY;
+        m.castShadow = shadow;
+        m.receiveShadow = shadow;
+        g.add(m);
+      };
+      addSeg(0.0, 0.06, 0.10, mats.frame);
+      addSeg(0.06, transomBot, 0.04, mats.glass, false);
+      addSeg(transomBot, transomTop, 0.09, mats.frame);
+      addSeg(transomTop, winTop, 0.04, mats.glass, false);
+      addSeg(winTop - 0.05, winTop, 0.09, mats.frame);
+      if (H > winTop) addSeg(winTop, H, 0.12, mats.wallExt);
+    }
+    // 转角顶部圆弧吊顶收口板 (沿外弧均匀收口至 X=20.80 / Z=11.34，内侧不凸出缺角)
+    if (H > winTop) {
+      const topArcShape = new THREE.Shape();
+      topArcShape.moveTo(px(20.80), pz(cz));
+      topArcShape.lineTo(px(bayOutX), pz(cz));
+      topArcShape.absarc(px(cx), pz(cz), r, 0, Math.PI * 0.5, false);
+      topArcShape.lineTo(px(cx), pz(southZ - 0.06));
+      topArcShape.lineTo(px(20.80), pz(southZ - 0.06));
+      topArcShape.closePath();
+      const topArcGeo = new THREE.ExtrudeGeometry(topArcShape, { depth: H - winTop, bevelEnabled: false, curveSegments: 12 });
+      topArcGeo.rotateX(Math.PI / 2);
+      const topArc = new THREE.Mesh(topArcGeo, mats.wallExt);
+      topArc.position.y = H;
+      topArc.castShadow = true;
+      g.add(topArc);
+    }
+
+    // 4) 东侧 0.55m 外挑飘窗 (X: 20.80..21.35, Z: 8.35..10.68)：紧邻床头墙向南直连圆弧转角
+    addBox(g, 20.80, bayStartZ - 0.08, bayOutX, bayStartZ + 0.04, 0.0, H, mats.wallExt); // 飘窗北端封口侧墙
+    addBox(g, 20.80, bayStartZ, bayOutX, cz, 0.0, baySillH, mats.wallExt);
+    addBox(g, 20.76, bayStartZ + 0.02, bayOutX - 0.01, cz, baySillH, transomBot, mats.sillStone);
+    addBox(g, bayOutX - 0.05, bayStartZ, bayOutX + 0.01, cz, transomBot, transomTop, mats.frame);
+    addBox(g, bayOutX - 0.03, bayStartZ, bayOutX, cz, transomTop, winTop, mats.glass, false, false);
+    addBox(g, bayOutX - 0.05, bayStartZ, bayOutX + 0.01, cz, winTop - 0.05, winTop, mats.frame);
+    [bayStartZ + 0.04, bayStartZ + 0.78, cz].forEach(mz => {
+      addBox(g, bayOutX - 0.05, mz - 0.03, bayOutX + 0.01, mz + 0.03, 0.06, winTop, mats.frame);
+    });
+    if (H > winTop) addBox(g, 20.80, bayStartZ, bayOutX + 0.01, cz, winTop, H, mats.wallExt);
   }
 
   function buildUnit180(mats, unitTag = 'east', floorType = STATE.floorType, suppressInteract = false) {
@@ -210,12 +388,17 @@ export function createBuilding180(ctx) {
     addSwingDoor180(g, 1.70, 8.65, 0.78, 2.12, 'z', 1, 1, mats);
     addBayWindowSouth(g, 0.08, 1.66, 9.90, 0.58, H, mats);
 
-    // 次卧1东墙与南向采光面
+    // 次卧1东墙与南向采光面 + 偶数层客厅通往西南露台侧小门 / 奇数层客厅东退转角外墙
     addWallZ(g, 5.00, 0.16, 6.30, isEven ? 9.90 : 10.55, H, mats.wallInt, mats);
     if (isEven) {
+      addWallZ(g, 5.00, 0.16, 9.90, livingSouthZ, H, mats.wallExt, mats, [
+        { zStart: 10.18, zEnd: 11.06, sillH: 0.0, topH: 2.55, type: 'portal' }
+      ]);
+      addSwingDoor180(g, 5.00, 11.06, 0.88, 2.53, 'z', -1, 1, mats, { glass: true, mat: mats.glass });
       addFullGlassPocketSliders(g, 9.90, 1.70, 5.00, H, 1.70, 3.25, mats);
       addSheerCurtain(g, 1.78, 4.92, 9.75, H, mats);
     } else {
+      addWallZ(g, 5.00, 0.16, 10.55, livingSouthZ, H, mats.wallExt, mats);
       addWallX(g, 10.55, 0.16, 1.70, 5.00, H, mats.wallExt, mats, [{ xStart: 1.95, xEnd: 4.75, sillH: 0.18, topH: 2.85, type: 'window' }]);
       addSheerCurtain(g, 1.85, 4.85, 10.35, H, mats);
     }
@@ -250,8 +433,14 @@ export function createBuilding180(ctx) {
     addEnclosedFacadeX(g, 5.00, 10.80, livingSouthZ - 0.08, livingSouthZ + 0.08, H, mats);
     addSheerCurtain(g, 5.10, 10.70, livingSouthZ - 0.22, H, mats);
 
-    // 7. 次卧2 / 次卧3 / 主卧墙体与南向开窗
+    // 7. 次卧2 / 次卧3 / 主卧墙体与南向开窗 + 奇数层客厅通往南中露台侧小门
     addWallZ(g, 10.80, 0.16, 7.50, b2SouthZ, H, mats.wallInt, mats);
+    if (!isEven) {
+      addWallZ(g, 10.80, 0.16, 9.90, livingSouthZ, H, mats.wallExt, mats, [
+        { zStart: 10.22, zEnd: 11.06, sillH: 0.0, topH: 2.55, type: 'portal' }
+      ]);
+      addSwingDoor180(g, 10.80, 11.06, 0.84, 2.53, 'z', -1, -1, mats, { glass: true, mat: mats.glass });
+    }
     addWallZ(g, 13.80, 0.14, 7.50, b3SouthZ, H, mats.wallInt, mats);
     addWallX(g, 7.50, 0.14, 10.80, 16.80, H, mats.wallInt, mats, [
       { xStart: 11.05, xEnd: 11.90, sillH: 0.0, topH: 2.15, type: 'door' },
@@ -271,16 +460,15 @@ export function createBuilding180(ctx) {
     }
     addSheerCurtain(g, 10.90, 16.70, (isEven ? 11.15 : 9.72), H, mats);
 
-    // 主卧北入口墙 & 东外墙 & L 型 6㎡ 转角飘窗
+    // 主卧北入口墙 & 东侧床头实墙 & L 型无柱圆弧转角大飘窗
     addWallZ(g, 16.80, 0.16, 4.30, 11.40, H, mats.wallInt, mats, [{ zStart: 6.45, zEnd: 7.38, sillH: 0.0, topH: 2.20, type: 'door' }]);
     addSwingDoor180(g, 16.80, 6.45, 0.88, 2.18, 'z', 1, 1, mats);
     addWallX(g, 4.30, 0.16, 16.80, 18.90, H, mats.wallExt, mats, [{ xStart: 17.10, xEnd: 18.60, sillH: 0.52, topH: 2.55, type: 'window' }]);
     addWallZ(g, 18.90, 0.16, 4.30, 5.60, H, mats.wallExt, mats);
     addWallX(g, 5.60, 0.16, 18.90, 20.80, H, mats.wallExt, mats);
-    addWallZ(g, 20.80, 0.16, 5.60, 11.40, H, mats.wallExt, mats, [{ zStart: 6.00, zEnd: 11.20, sillH: 0.48, topH: 2.55, type: 'window' }]);
-    addWallX(g, 11.40, 0.16, 16.80, 20.80, H, mats.wallExt, mats, [{ xStart: 17.00, xEnd: 20.60, sillH: 0.48, topH: 2.55, type: 'window' }]);
+    addWallZ(g, 20.80, 0.16, 5.60, 8.35, H, mats.wallExt, mats); // 东侧床头实墙
     addMasterCornerBay(g, H, mats);
-    addSheerCurtain(g, 16.90, 20.70, 11.22, H, mats);
+    addSheerCurtain(g, 16.90, 20.55, 11.18, H, mats);
 
     return g;
   }
@@ -288,9 +476,16 @@ export function createBuilding180(ctx) {
   function buildBalcony180(mats, floorType = STATE.floorType) {
     const g = new THREE.Group();
     if (floorType === 'even') {
-      addCurvedTerrace180(g, 0.0, 5.00, 9.90, 12.80, 'sw', mats);
+      const hideCenterSideRail = STATE.showEast && STATE.showWest;
+      addCurvedTerrace180(g, 0.0, 5.00, 9.90, 12.80, 'sw', mats, {
+        zStartRight: 11.40,
+        hideCenterSideRail
+      });
     } else {
-      addCurvedTerrace180(g, 10.80, 16.80, 9.90, 12.30, 'center', mats);
+      addCurvedTerrace180(g, 10.80, 16.80, 9.90, 12.30, 'center', mats, {
+        zStartLeft: 11.30,
+        zStartRight: 11.40
+      });
     }
     return g;
   }
@@ -344,13 +539,29 @@ export function createBuilding180(ctx) {
     addModernBed(g, 15.35, 8.95, 1.50, 2.00, 0, mats); // 次卧3
     addHermanMillerAeron(g, 14.35, 8.20, 0.25, mats);
 
-    // 主卧 18.6㎡ + 步入式衣帽间 + 8.2㎡主卫双台盆+浴缸
-    addModernBed(g, 19.35, 8.55, 2.00, 2.15, -Math.PI / 2, mats);
-    addBedsideLamp(g, 20.35, 7.25, 0.50, mats);
-    addBedsideLamp(g, 20.35, 9.85, 0.50, mats);
+    // 主卧 18.6㎡ (实墙床头 + L型圆弧转角休闲单椅/落地灯 + 双通顶茶玻衣帽间) + 8.2㎡主卫双台盆+浴缸
+    addBox(g, 17.70, 5.75, 20.48, 8.60, 0.01, 0.025, mats.rugWarm, false, true);
+    addModernBed(g, 19.60, 6.95, 2.00, 2.15, -Math.PI / 2, mats);
+    addBedsideLamp(g, 20.42, 5.78, 0.50, mats);
+    addBedsideLamp(g, 20.42, 8.12, 0.50, mats);
     addGlassWardrobe(g, 16.92, 4.45, 17.52, 6.35, 2.75, '+x', mats);
-    addModernVanity(g, 18.30, 5.95, mats);
-    addFramedArt(g, 20.66, 1.65, 8.55, 1.10, 0.78, -Math.PI / 2, 'warm', mats);
+    addGlassWardrobe(g, 16.92, 7.65, 17.48, 9.65, 2.75, '+x', mats);
+    addModernVanity(g, 17.76, 5.05, mats);
+    addFramedArt(g, 20.66, 1.65, 6.95, 1.10, 0.78, -Math.PI / 2, 'warm', mats);
+    placeRealFurniture(g, './models/sheen_chair/sheen_chair.glb', {
+      x: 20.08, z: 10.12, y: 0.02, targetW: 0.80, targetD: 0.80, targetH: 0.78,
+      rotY: -Math.PI * 0.78, materialOverrides: CHAIR_OATMEAL_OVERRIDES
+    });
+    // 转角极简落地灯
+    {
+      const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.55, 12), mats.champagneSilver);
+      lampPole.position.set(px(20.62), 0.78, pz(10.58));
+      const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 16), mats.frame);
+      lampBase.position.set(px(20.62), 0.015, pz(10.58));
+      const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.28, 18), mats.furnitureMain);
+      lampShade.position.set(px(20.62), 1.52, pz(10.58));
+      g.add(lampPole, lampBase, lampShade);
+    }
 
     addBox(g, 14.00, 3.20, 15.80, 3.78, 0.48, 0.85, mats.rockSlab); // 主卫双台盆
     addBox(g, 15.85, 3.25, 16.65, 4.95, 0.02, 0.58, mats.ceramic); // 主卫独立浴缸
@@ -373,7 +584,11 @@ export function createBuilding180(ctx) {
       x: txMid + 1.05, z: tzMid, y: 0.02, targetW: 0.78, targetD: 0.78, targetH: 0.80,
       rotY: -Math.PI / 2, materialOverrides: CHAIR_OATMEAL_OVERRIDES
     });
-    addModernPlanterBox(g, isEven ? 0.35 : 11.15, tzMid - 0.90, isEven ? 1.05 : 11.85, tzMid - 0.20, 0.55, mats);
+    if (isEven) {
+      addModernPlanterBox(g, 0.35, tzMid - 0.90, 1.05, tzMid - 0.20, 0.55, mats);
+    } else {
+      addModernPlanterBox(g, 15.75, 10.70, 16.45, 11.40, 0.55, mats);
+    }
 
     return g;
   }
@@ -419,10 +634,10 @@ export function createBuilding180(ctx) {
 
   function buildTerraceDivider180(mats) {
     const g = new THREE.Group();
-    // 偶数层 SW 露台外分户、奇数层分户墙中心 X=0 隔断
-    const panel = addBox(g, -0.06, 9.90, 0.06, 12.65, 0.0, 2.60, mats.opaqueGlass, true, true);
+    // 偶数层 SW 露台外分户墙中心 X=0 隔断 (Z=9.90..12.80，前端与露台栏杆齐平收口)
+    const panel = addBox(g, -0.06, 9.90, 0.06, 12.80, 0.0, 2.60, mats.opaqueGlass, true, true);
     if (panel) {
-      addBox(g, -0.08, 9.88, 0.08, 12.67, 2.60, 2.66, mats.champagneGold);
+      addBox(g, -0.08, 9.88, 0.08, 12.82, 2.60, 2.66, mats.champagneGold);
     }
     return g;
   }
