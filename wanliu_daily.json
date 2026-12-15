@@ -3,7 +3,7 @@
   "project_name": "嘉宏·万流宁邸 (万流江宁)",
   "official_url": "https://www.njhouse.com.cn/project/info/4600200/homePage.html",
   "source": "南京网上房地产 (www.njhouse.com.cn)",
-  "updated_at": "2026-12-15 13:17:12",
+  "updated_at": "2026-12-15 17:01:21",
   "daily_records": [
     {
       "date": "2026-11-25",
@@ -2441,14 +2441,14 @@
       "date": "2026-12-15",
       "total_suites": 269,
       "total_area": 43180.71,
-      "sold_suites": 70,
-      "sold_area": 10937.91,
-      "subscribed_suites": 52,
-      "subscribed_area": 8452.42,
+      "sold_suites": 72,
+      "sold_area": 11222.99,
+      "subscribed_suites": 50,
+      "subscribed_area": 8167.34,
       "unsold_suites": 147,
       "unsold_area": 23790.38,
       "today_subscribed": 0,
-      "today_sold": 0,
+      "today_sold": 2,
       "buildings": [
         {
           "build_id": "220260036096",
@@ -2488,14 +2488,14 @@
           "sale_date": "2026-10-22",
           "total_suites": 64,
           "total_area": 9036.58,
-          "sold_suites": 3,
-          "sold_area": 426.54,
-          "subscribed_suites": 20,
-          "subscribed_area": 2840.96,
+          "sold_suites": 5,
+          "sold_area": 711.62,
+          "subscribed_suites": 18,
+          "subscribed_area": 2555.88,
           "unsold_suites": 41,
           "unsold_area": 0.0,
           "today_subscribed": 0,
-          "today_sold": 0,
+          "today_sold": 2,
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038145"
         },
         {
@@ -2563,7 +2563,7 @@
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038147"
         }
       ],
-      "updated_at": "2026-12-15 13:17:12"
+      "updated_at": "2026-12-15 17:01:21"
     }
   ],
   "sale_info_url": "https://www.njhouse.com.cn/project/info/4600200/saleInfo.html"
