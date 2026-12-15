@@ -8,11 +8,10 @@
 import json
 import os
 import re
-import ssl
 import sys
-import time
-import urllib.request
 from datetime import datetime, timedelta, timezone
+
+from njhouse_http import create_session_opener, fetch_text
 
 PROJECT_ID = "4600200"
 PROJECT_NAME = "嘉宏·万流宁邸 (万流江宁)"
@@ -20,38 +19,6 @@ OFFICIAL_URL = f"https://www.njhouse.com.cn/project/info/{PROJECT_ID}/homePage.h
 SALE_INFO_URL = f"https://www.njhouse.com.cn/project/info/{PROJECT_ID}/saleInfo.html"
 DATA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wanliu_daily.json")
 TZ_CN = timezone(timedelta(hours=8))
-
-
-def create_ssl_context():
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
-
-
-def fetch_html(url, expected_marker, retries=3, timeout=20):
-    """通用抓取函数，支持重试与页面内容校验"""
-    ctx = create_ssl_context()
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "zh-CN,zh;q=0.9",
-    }
-    last_err = None
-    for attempt in range(1, retries + 1):
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
-                html = resp.read().decode("utf-8", errors="ignore")
-                if expected_marker in html:
-                    return html
-                raise ValueError(f"页面内容未包含预期标识: {expected_marker}")
-        except Exception as e:
-            last_err = e
-            print(f"[Warn] 请求 {url} 第 {attempt}/{retries} 次失败: {e}")
-            if attempt < retries:
-                time.sleep(attempt * 3)
-    raise RuntimeError(f"连续 {retries} 次请求 {url} 失败: {last_err}")
 
 
 def extract_metric(html, label, is_float=False):
@@ -187,10 +154,25 @@ def main():
     today_str = now_cn.strftime("%Y-%m-%d")
     timestamp_str = now_cn.strftime("%Y-%m-%d %H:%M:%S")
 
-    home_html = fetch_html(OFFICIAL_URL, "项目整体销售情况")
+    session = create_session_opener()
+    home_html = fetch_text(
+        OFFICIAL_URL,
+        expected_marker="项目整体销售情况",
+        retries=4,
+        timeout=25,
+        opener=session,
+        referer="https://www.njhouse.com.cn/",
+    )
     metrics = parse_project_summary(home_html)
 
-    sale_html = fetch_html(SALE_INFO_URL, "projectInfoBuildingSaleInfo")
+    sale_html = fetch_text(
+        SALE_INFO_URL,
+        expected_marker="projectInfoBuildingSaleInfo",
+        retries=4,
+        timeout=25,
+        opener=session,
+        referer=OFFICIAL_URL,
+    )
     buildings = parse_buildings(sale_html)
 
     record = {

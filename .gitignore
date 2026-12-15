@@ -2,3 +2,6 @@ __pycache__/
 *.py[cod]
 *$py.class
 .DS_Store
+.env
+nas/.env
+nas/repo/

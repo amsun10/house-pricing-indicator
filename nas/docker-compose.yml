@@ -1,0 +1,46 @@
+services:
+  sync:
+    image: python:3.11-slim
+    container_name: house-pricing-sync
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      GITHUB_REPO: ${GITHUB_REPO:-amsun10/house-pricing-indicator}
+      GIT_BRANCH: ${GIT_BRANCH:-main}
+      GITHUB_ACTOR: ${GITHUB_ACTOR:-x-access-token}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GIT_USER_NAME: ${GIT_USER_NAME:-UGREEN-NAS-Bot}
+      GIT_USER_EMAIL: ${GIT_USER_EMAIL:-nas-sync@users.noreply.github.com}
+      SYNC_TIMES: ${SYNC_TIMES:-10:30,14:30,19:00,22:30}
+      GIT_PROXY: ${GIT_PROXY:-}
+    volumes:
+      - ./repo:/app/repo
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        if ! command -v git >/dev/null 2>&1; then
+          apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+        fi
+        if [ ! -d /app/repo/.git ]; then
+          mkdir -p /app/repo
+          if [ -n "$$GIT_PROXY" ]; then
+            HTTP_PROXY="$$GIT_PROXY" HTTPS_PROXY="$$GIT_PROXY" git clone -b "$${GIT_BRANCH}" "https://github.com/$${GITHUB_REPO}.git" /app/repo
+          else
+            git clone -b "$${GIT_BRANCH}" "https://github.com/$${GITHUB_REPO}.git" /app/repo
+          fi
+        fi
+        git config --global --add safe.directory /app/repo
+        exec python -u /app/repo/nas/nas_daemon.py
+
+  web:
+    image: nginx:alpine
+    container_name: house-pricing-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8765}:80"
+    volumes:
+      - ./repo:/usr/share/nginx/html:ro
+    depends_on:
+      - sync
