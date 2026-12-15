@@ -8,28 +8,20 @@
 import json
 import os
 import re
-import ssl
 import sys
-import urllib.parse
-import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+from njhouse_http import create_session_opener, fetch_text, post_form
 
 DATA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data.json")
+TZ_CN = timezone(timedelta(hours=8))
 
-def create_ssl_context():
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
 
-def fetch_official_reports_list():
+def fetch_official_reports_list(opener=None):
     """从南京网上房地产首页抓取已发布的官方市场分析月报链接与文章ID"""
     url = "https://www.njhouse.com.cn/index.html"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-    ctx = create_ssl_context()
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=15) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
+        html = fetch_text(url, expected_marker="xwzxDetail", retries=4, timeout=25, opener=opener)
     except Exception as e:
         print(f"[Warn] 获取官网首页失败: {e}")
         return []
@@ -48,23 +40,20 @@ def fetch_official_reports_list():
     reports.sort(key=lambda x: x["year_month"])
     return reports
 
-def fetch_report_detail(content_id):
+def fetch_report_detail(content_id, opener=None):
     """根据 contentId 请求官方月报富文本内容"""
     api_url = "https://www.njhouse.com.cn/jsmart/web/content/getDetailsByTContentId"
-    data = urllib.parse.urlencode({"tContentId": content_id}).encode("utf-8")
-    req = urllib.request.Request(
-        api_url,
-        data=data,
-        headers={
-            "User-Agent": "Mozilla/5.0",
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
-    )
-    ctx = create_ssl_context()
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=15) as resp:
-            res = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            return res.get("data", {}).get("content", "")
+        body = post_form(
+            api_url,
+            {"tContentId": content_id},
+            retries=4,
+            timeout=25,
+            opener=opener,
+            referer=f"https://www.njhouse.com.cn/xwzxDetail.html?contentid={content_id}",
+        )
+        res = json.loads(body)
+        return res.get("data", {}).get("content", "")
     except Exception as e:
         print(f"[Warn] 请求文章详情失败 ({content_id}): {e}")
         return ""
@@ -118,7 +107,8 @@ def sync_njhouse_data():
     print("【南京网上房地产 (www.njhouse.com.cn)】官方全量数据抓取与对齐")
     print("=" * 60)
 
-    reports = fetch_official_reports_list()
+    session = create_session_opener()
+    reports = fetch_official_reports_list(opener=session)
     if not reports:
         print("[Error] 未获取到官方月报列表")
         return False
@@ -126,7 +116,7 @@ def sync_njhouse_data():
     official_reports = []
     for r in reports:
         ym = r["year_month"]
-        content = fetch_report_detail(r["contentId"])
+        content = fetch_report_detail(r["contentId"], opener=session)
         if content:
             m = parse_report_metrics(content)
             official_reports.append({
@@ -146,13 +136,26 @@ def sync_njhouse_data():
         "source": "南京网上房地产 (www.njhouse.com.cn) 官方权威发布",
         "publisher": "南京市房地产市场监测分析中心",
         "official_site": "https://www.njhouse.com.cn/",
-        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "updated_at": datetime.now(TZ_CN).strftime("%Y-%m-%d %H:%M:%S"),
         "mortgage_rates": {
             "commercial_first_home": 3.00,
             "provident_fund_first_home": 2.60
         },
         "official_reports": official_reports
     }
+
+    if os.path.exists(DATA_PATH):
+        try:
+            with open(DATA_PATH, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+            if (
+                existing.get("official_reports") == official_reports
+                and existing.get("mortgage_rates") == output_data["mortgage_rates"]
+            ):
+                print(f"[Skip] 月度官方报告数据无变化（共 {len(official_reports)} 期），跳过写入。")
+                return True
+        except Exception:
+            pass
 
     with open(DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(output_data, f, ensure_ascii=False, indent=2)

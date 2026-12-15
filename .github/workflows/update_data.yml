@@ -34,8 +34,9 @@ jobs:
           # 检查是否有数据文件变动
           if [ -n "$(git status --porcelain data.json)" ]; then
             git add data.json
-            git commit -m "Auto-update Nanjing housing data [skip ci]"
-            git push
+            git commit -m "Auto-update Nanjing housing data"
+            git pull --rebase origin main
+            git push origin main
             echo "最新房产数据已成功推送到仓库！"
           else
             echo "数据已是最新，无文件变更需要提交。"
