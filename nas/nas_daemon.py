@@ -8,6 +8,7 @@
 4. 若 GitHub 短时网络波动，数据已本地落盘，自动退避重试并在下一周期继续补推未同步提交
 """
 
+import json
 import os
 import signal
 import stat
@@ -164,6 +165,44 @@ def push_with_retry(git_env):
     return False
 
 
+def load_latest_snapshot_time():
+    """读取 wanliu_daily.json 中记录的最新快照时间。"""
+    path = os.path.join(REPO_DIR, "wanliu_daily.json")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return str(data.get("updated_at") or "")
+    except Exception:
+        return ""
+
+
+def write_nas_status(sync_dt, data_changed, ok_daily, reason):
+    """写入最近一次 NAS 同步心跳，供前端看板展示精确同步时间。"""
+    path = os.path.join(REPO_DIR, "nas_status.json")
+    if data_changed:
+        status = "updated"
+        result_text = "已采集并更新销售快照"
+    elif ok_daily:
+        status = "no_change"
+        result_text = "官网已巡检（数据无变化）"
+    else:
+        status = "error"
+        result_text = "官网采集异常（等待下周期重试）"
+
+    payload = {
+        "source": "UGREEN NAS Docker Sync",
+        "last_sync_at": sync_dt.strftime("%Y-%m-%d %H:%M:%S"),
+        "last_data_updated_at": load_latest_snapshot_time(),
+        "last_status": status,
+        "last_result_text": result_text,
+        "reason": reason,
+        "schedule": SYNC_TIMES_RAW,
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
 def run_sync_cycle(reason="scheduled", force_monthly=False):
     log(f"=== 开始执行同步任务 ({reason}) ===")
     ensure_git_config()
@@ -182,17 +221,24 @@ def run_sync_cycle(reason="scheduled", force_monthly=False):
         log("检查南京网上房地产月度市场报告更新...")
         run_fetch_with_retry("scripts/update_data.py", direct_env, attempts=3)
 
-    status_res = run_cmd(["git", "status", "--porcelain", "wanliu_daily.json", "data.json"])
+    data_status = run_cmd(["git", "status", "--porcelain", "wanliu_daily.json", "data.json"])
+    data_changed = bool(data_status.stdout.strip())
+    write_nas_status(cur, data_changed, ok_daily, reason)
+
+    status_res = run_cmd(["git", "status", "--porcelain", "wanliu_daily.json", "data.json", "nas_status.json"])
     if status_res.stdout.strip():
-        run_cmd(["git", "add", "wanliu_daily.json", "data.json"])
-        msg = f"data: daily snapshot for Wanliu Jiangning {cur.strftime('%Y-%m-%d')} (NAS {cur.strftime('%H:%M')})"
+        run_cmd(["git", "add", "wanliu_daily.json", "data.json", "nas_status.json"])
+        if data_changed:
+            msg = f"data: daily snapshot for Wanliu Jiangning {cur.strftime('%Y-%m-%d')} (NAS {cur.strftime('%H:%M')})"
+        else:
+            msg = f"chore(nas): sync heartbeat {cur.strftime('%Y-%m-%d %H:%M')} (no data change)"
         c_res = run_cmd(["git", "commit", "-m", msg])
         if c_res.returncode == 0:
-            log(f"已提交本地数据更新: {msg}")
+            log(f"已提交本地同步更新: {msg}")
         else:
             log(f"[Warn] git commit 失败: {c_res.stderr.strip()}")
     else:
-        log("本次采集数据无实质变动，无需新建提交。")
+        log("本次采集与同步状态无变动，无需新建提交。")
 
     if has_unpushed_commits(git_env):
         if os.environ.get("GITHUB_TOKEN"):
