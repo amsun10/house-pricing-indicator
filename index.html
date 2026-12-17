@@ -386,7 +386,7 @@
             <span class="w-2 h-4 bg-rose-600 rounded-sm inline-block"></span>
             嘉宏·万流宁邸 (万流江宁) · 每日销售去化监控
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-              📡 GitHub Actions 每小时随机时间巡检官网
+              🖥️ 绿联 NAS 每日定时同步 · 云端兜底
             </span>
           </h2>
           <p class="text-xs text-slate-500 mt-1">
@@ -400,19 +400,30 @@
             <a href="https://www.njhouse.com.cn/project/info/4600200/homePage.html" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-semibold underline ml-1">官网原页</a>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-slate-500">最近巡检:</span>
+            <span class="text-slate-500">NAS 同步:</span>
+            <span id="wanliuNasSyncAt" class="font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">读取 NAS 同步时间中...</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-slate-500">云端兜底:</span>
             <span id="wanliuLastActionCheck" class="font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">查询 GitHub Actions 中...</span>
             <button id="toggleActionsHistoryBtn" type="button" class="text-indigo-600 hover:text-indigo-800 font-medium underline cursor-pointer">
-              最近5次记录
+              最近同步记录
             </button>
           </div>
         </div>
       </div>
 
-      <!-- 可折叠：GitHub Actions 最近 5 次真实巡检记录（即使数据无变化跳过提交也会显示） -->
-      <div id="wanliuActionsHistoryPanel" class="hidden bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
+      <!-- 可折叠：绿联 NAS 提交记录 + GitHub Actions 云端兜底巡检记录 -->
+      <div id="wanliuActionsHistoryPanel" class="hidden bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3 text-xs">
         <div class="flex items-center justify-between">
-          <span class="font-bold text-slate-700">🛰️ GitHub Actions 最近 5 次巡检执行心跳（实时读取官方 API，含无变化跳过的运行）</span>
+          <span class="font-bold text-slate-700">🖥️ 绿联 NAS 最近同步提交与云端兜底巡检记录</span>
+          <a href="https://github.com/amsun10/house-pricing-indicator/commits/main" target="_blank" class="text-indigo-600 hover:underline font-medium">查看完整提交历史 ↗</a>
+        </div>
+        <div id="wanliuNasHistoryList" class="divide-y divide-slate-200/80 bg-white rounded-lg border border-slate-200 px-3">
+          <div class="py-2 text-slate-400">正在读取 NAS 提交记录...</div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-bold text-slate-600">🛰️ GitHub Actions 云端兜底巡检（每日 23:42 兜底）</span>
           <a href="https://github.com/amsun10/house-pricing-indicator/actions/workflows/wanliu_daily.yml" target="_blank" class="text-indigo-600 hover:underline font-medium">打开 Actions 后台 ↗</a>
         </div>
         <div id="wanliuActionsHistoryList" class="divide-y divide-slate-200/80 bg-white rounded-lg border border-slate-200 px-3">
@@ -470,7 +481,7 @@
       <div class="space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div class="text-xs text-slate-500">
-            <span>累计成交、累计认购、剩余未售与综合去化率走势（每小时随机时间自动巡检，同日有变动自动覆盖更新）</span>
+            <span>累计成交、累计认购、剩余未售与综合去化率走势（绿联 NAS 每日定时同步 + 云端兜底巡检，同日有变动自动覆盖更新）</span>
             <span class="text-slate-400 ml-1">· 数据源：wanliu_daily.json</span>
           </div>
           <div class="flex items-center space-x-1 self-start sm:self-auto text-xs bg-slate-100 p-1 rounded-xl shrink-0">
@@ -1262,8 +1273,99 @@
     }
 
     async function loadWanliuActionsStatus() {
+      const nasBadgeEl = document.getElementById('wanliuNasSyncAt');
+      const nasListEl = document.getElementById('wanliuNasHistoryList');
       const badgeEl = document.getElementById('wanliuLastActionCheck');
       const listEl = document.getElementById('wanliuActionsHistoryList');
+
+      // 1) 加载本地 nas_status.json + GitHub Commits API 中的绿联 NAS 提交时间（取较新者）
+      let nasHeartbeat = null;
+      try {
+        const hbResp = await fetch('./nas_status.json?t=' + Date.now());
+        if (hbResp.ok) nasHeartbeat = await hbResp.json();
+      } catch (e) {}
+
+      let nasCommits = [];
+      try {
+        const cResp = await fetch('https://api.github.com/repos/amsun10/house-pricing-indicator/commits?per_page=20&t=' + Date.now());
+        if (cResp.ok) {
+          const allCommits = await cResp.json();
+          if (Array.isArray(allCommits)) {
+            nasCommits = allCommits.filter(c => {
+              const authorName = c.commit?.author?.name || '';
+              const authorEmail = c.commit?.author?.email || '';
+              const msg = c.commit?.message || '';
+              return authorName === 'UGREEN-NAS-Bot' || authorEmail === 'nas-sync@users.noreply.github.com' || msg.includes('(NAS ') || msg.startsWith('chore(nas):');
+            });
+          }
+        }
+      } catch (e) {}
+
+      if (nasBadgeEl) {
+        const latestCommit = nasCommits[0] || null;
+        const commitCnTime = latestCommit ? formatUtcIsoToCn(latestCommit.commit?.committer?.date || latestCommit.commit?.author?.date) : '';
+        const hbTime = nasHeartbeat?.last_sync_at || '';
+        const useHeartbeat = hbTime && (!commitCnTime || hbTime >= commitCnTime);
+
+        let syncTime = useHeartbeat ? hbTime : commitCnTime;
+        let syncDesc = '';
+        if (useHeartbeat) {
+          syncDesc = nasHeartbeat.last_result_text || (nasHeartbeat.last_status === 'no_change' ? '官网已巡检（数据无变化）' : '已同步');
+        } else if (latestCommit) {
+          const msg = (latestCommit.commit?.message || '').split('\n')[0];
+          syncDesc = msg.startsWith('chore(nas):') ? '心跳同步（数据无变化）' : '已采集并推送快照';
+        } else if (currentWanliuData?.updated_at) {
+          syncTime = currentWanliuData.updated_at;
+          syncDesc = '来自本地快照记录';
+        }
+
+        if (syncTime) {
+          const parsedMs = Date.parse(syncTime.replace(' ', 'T') + '+08:00');
+          const ageHours = Number.isFinite(parsedMs) ? (Date.now() - parsedMs) / 3600000 : 0;
+          const isFresh = ageHours <= 24;
+          nasBadgeEl.className = isFresh
+            ? 'font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded'
+            : 'font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded';
+          nasBadgeEl.innerText = `${syncTime} (北京时间) · ${syncDesc}`;
+        } else {
+          nasBadgeEl.className = 'font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded';
+          nasBadgeEl.innerText = '暂未获取到 NAS 同步记录';
+        }
+      }
+
+      if (nasListEl) {
+        if (nasCommits.length > 0) {
+          nasListEl.innerHTML = nasCommits.slice(0, 5).map((c, idx) => {
+            const t = formatUtcIsoToCn(c.commit?.committer?.date || c.commit?.author?.date);
+            const msg = (c.commit?.message || '').split('\n')[0];
+            const shortSha = (c.sha || '').slice(0, 7);
+            const isHeart = msg.startsWith('chore(nas):');
+            return `
+              <div class="py-2 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded ${idx === 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'} text-[11px] font-semibold">NAS</span>
+                  <span class="text-slate-700 font-mono">${t} (北京时间 UTC+8)</span>
+                  <span class="text-slate-500 text-[11px]">${isHeart ? '巡检无变化' : '数据有更新'} · ${msg}</span>
+                </div>
+                <a href="${c.html_url}" target="_blank" class="text-indigo-600 hover:underline text-[11px] font-mono font-medium">${shortSha} ↗</a>
+              </div>
+            `;
+          }).join('');
+        } else if (nasHeartbeat?.last_sync_at) {
+          nasListEl.innerHTML = `
+            <div class="py-2 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2.5">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">NAS</span>
+                <span class="text-slate-700 font-mono">${nasHeartbeat.last_sync_at} (北京时间 UTC+8)</span>
+                <span class="text-slate-500 text-[11px]">${nasHeartbeat.last_result_text || '已同步'} (本地 nas_status.json)</span>
+              </div>
+            </div>
+          `;
+        } else {
+          nasListEl.innerHTML = '<div class="py-2 text-slate-400">暂无 NAS 提交记录（或 GitHub API 限流）</div>';
+        }
+      }
+
       if (!badgeEl) return;
 
       try {
