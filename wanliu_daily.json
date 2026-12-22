@@ -3,7 +3,7 @@
   "project_name": "嘉宏·万流宁邸 (万流江宁)",
   "official_url": "https://www.njhouse.com.cn/project/info/4600200/homePage.html",
   "source": "南京网上房地产 (www.njhouse.com.cn)",
-  "updated_at": "2026-12-22 10:30:01",
+  "updated_at": "2026-12-22 19:00:01",
   "daily_records": [
     {
       "date": "2026-11-25",
@@ -3337,13 +3337,13 @@
       "date": "2026-12-22",
       "total_suites": 269,
       "total_area": 43180.71,
-      "sold_suites": 73,
-      "sold_area": 11364.43,
+      "sold_suites": 72,
+      "sold_area": 11128.98,
       "subscribed_suites": 51,
       "subscribed_area": 8348.14,
-      "unsold_suites": 145,
-      "unsold_area": 23468.14,
-      "today_subscribed": 2,
+      "unsold_suites": 146,
+      "unsold_area": 23703.59,
+      "today_subscribed": 3,
       "today_sold": 0,
       "buildings": [
         {
@@ -3368,11 +3368,11 @@
           "sale_date": "2026-05-05",
           "total_suites": 15,
           "total_area": 3532.08,
-          "sold_suites": 6,
-          "sold_area": 1412.7,
+          "sold_suites": 5,
+          "sold_area": 1177.25,
           "subscribed_suites": 6,
           "subscribed_area": 1413.03,
-          "unsold_suites": 3,
+          "unsold_suites": 4,
           "unsold_area": 0.0,
           "today_subscribed": 0,
           "today_sold": 0,
@@ -3390,7 +3390,7 @@
           "subscribed_area": 2555.88,
           "unsold_suites": 40,
           "unsold_area": 0.0,
-          "today_subscribed": 1,
+          "today_subscribed": 2,
           "today_sold": 0,
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038145"
         },
@@ -3459,7 +3459,7 @@
           "building_url": "https://www.njhouse.com.cn/project/info/4600200/buildingInfo.html?projectId=4600200&buildId=220260038147"
         }
       ],
-      "updated_at": "2026-12-22 10:30:01"
+      "updated_at": "2026-12-22 19:00:01"
     }
   ],
   "sale_info_url": "https://www.njhouse.com.cn/project/info/4600200/saleInfo.html"
