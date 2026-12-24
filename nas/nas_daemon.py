@@ -106,8 +106,8 @@ def run_cmd(cmd, cwd=REPO_DIR, env=None, timeout=120):
 
 
 def ensure_git_config():
-    name = os.environ.get("GIT_USER_NAME", "UGREEN-NAS-Bot")
-    email = os.environ.get("GIT_USER_EMAIL", "nas-sync@users.noreply.github.com")
+    name = os.environ.get("GIT_USER_NAME", "Xiang Zhang")
+    email = os.environ.get("GIT_USER_EMAIL", "amsun10@gmail.com")
     run_cmd(["git", "config", "user.name", name])
     run_cmd(["git", "config", "user.email", email])
 
