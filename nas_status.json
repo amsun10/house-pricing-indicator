@@ -1,9 +1,9 @@
 {
   "source": "UGREEN NAS Docker Sync",
-  "last_sync_at": "2026-12-29 22:47:57",
-  "last_data_updated_at": "2026-12-26 04:49:44",
-  "last_status": "error",
-  "last_result_text": "官网采集异常（等待下周期重试）",
-  "reason": "startup",
+  "last_sync_at": "2026-12-30 10:30:01",
+  "last_data_updated_at": "2026-12-30 05:54:39",
+  "last_status": "no_change",
+  "last_result_text": "官网已巡检（数据无变化）",
+  "reason": "slot-10:30",
   "schedule": "10:30,14:30,19:00,22:30"
 }
